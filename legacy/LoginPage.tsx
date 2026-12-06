@@ -1,0 +1,73 @@
+import { ArrowRight, Mail } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
+import { useAuth } from '../context/AuthContext';
+import { UI_STRINGS } from '../lib/constants';
+
+export function LoginPage() {
+  const { loginWithEmail } = useAuth();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!email.trim() || password.length < 8) {
+      setError('Masukkan email dan kata sandi minimal 8 karakter.');
+      return;
+    }
+    loginWithEmail(email.trim());
+    navigate('/');
+  };
+
+  return (
+    <div className="mx-auto max-w-[440px] py-8">
+      <div className="rounded-[16px] border border-[var(--line)] bg-[var(--surface)] p-6 shadow-[var(--shadow)] sm:p-8">
+        <h1 className="font-heading text-[26px] font-bold text-[var(--text)]">
+          {UI_STRINGS.auth.loginTitle}
+        </h1>
+        <p className="mt-2 text-[15px] text-[var(--muted)]">
+          {UI_STRINGS.auth.loginSubtitle}
+        </p>
+
+        <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
+          <Input
+            id="login-email"
+            type="email"
+            label={UI_STRINGS.auth.emailLabel}
+            placeholder={UI_STRINGS.auth.emailPlaceholder}
+            icon={<Mail className="h-4 w-4" />}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+          <Input
+            id="login-password"
+            type="password"
+            label={UI_STRINGS.auth.passwordLabel}
+            placeholder={UI_STRINGS.auth.passwordPlaceholder}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+          {error && <p className="text-[14px] font-medium text-[var(--text)]">{error}</p>}
+          <Button type="submit" size="lg" className="mt-2 w-full">
+            <span>{UI_STRINGS.auth.loginBtn}</span>
+            <ArrowRight className="h-4 w-4" />
+          </Button>
+        </form>
+
+        <p className="mt-6 text-center text-[14px] text-[var(--muted)]">
+          {UI_STRINGS.auth.noAccount}{' '}
+          <Link to="/register" className="font-semibold text-[var(--hi)] hover:underline">
+            {UI_STRINGS.auth.goToRegister}
+          </Link>
+        </p>
+      </div>
+    </div>
+  );
+}
+

@@ -1,0 +1,97 @@
+import { ArrowRight } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
+import { useToast } from '../components/ui/toast';
+import { useAuth } from '../context/AuthContext';
+import { UI_STRINGS } from '../lib/constants';
+
+interface VerifyState {
+  name?: string;
+  email?: string;
+}
+
+export function VerifyOtpPage() {
+  const { registerUser } = useAuth();
+  const { showToast } = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const state = (location.state as VerifyState | null) ?? {};
+
+  const [otp, setOtp] = useState('');
+  const [cooldown, setCooldown] = useState(60);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldown((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldown]);
+
+  const handleVerify = (e: FormEvent) => {
+    e.preventDefault();
+    if (!/^\d{6}$/.test(otp.trim())) {
+      setError('Masukkan 6 digit kode OTP.');
+      return;
+    }
+    registerUser(state.name || 'Pengguna Baru', state.email || 'user@mhs.mdp.ac.id');
+    showToast('Akun terverifikasi');
+    navigate('/');
+  };
+
+  const handleResend = () => {
+    if (cooldown > 0) return;
+    setCooldown(60);
+    showToast('Kode OTP dikirim ulang');
+  };
+
+  return (
+    <div className="mx-auto max-w-[440px] py-8">
+      <div className="rounded-[16px] border border-[var(--line)] bg-[var(--surface)] p-6 shadow-[var(--shadow)] sm:p-8">
+        <h1 className="font-heading text-[26px] font-bold text-[var(--text)]">
+          {UI_STRINGS.auth.verifyTitle}
+        </h1>
+        <p className="mt-2 text-[15px] text-[var(--muted)]">
+          {UI_STRINGS.auth.verifySubtitle}
+          {state.email ? ` (${state.email})` : ''}
+        </p>
+
+        <form onSubmit={handleVerify} className="mt-6 flex flex-col gap-4">
+          <Input
+            id="otp-code"
+            type="text"
+            inputMode="numeric"
+            maxLength={6}
+            label={UI_STRINGS.auth.otpLabel}
+            placeholder={UI_STRINGS.auth.otpPlaceholder}
+            value={otp}
+            onChange={(e) => setOtp(e.target.value)}
+            required
+          />
+          {error && <p className="text-[14px] font-medium text-[var(--text)]">{error}</p>}
+          <Button type="submit" size="lg" className="w-full">
+            <span>{UI_STRINGS.auth.verifyBtn}</span>
+            <ArrowRight className="h-4 w-4" />
+          </Button>
+        </form>
+
+        <div className="mt-4 flex justify-center">
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={cooldown > 0}
+            onClick={handleResend}
+          >
+            {cooldown > 0
+              ? UI_STRINGS.auth.resendCooldown(cooldown)
+              : UI_STRINGS.auth.resendOtp}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+

@@ -7,12 +7,16 @@
 
 ## 1. What this project is
 
-**MDP-Expo** is a **web platform for sharing student works (karya) among students of Universitas MDP**. Students upload apps, photos, videos, and papers. Other users browse, search by tags and title, like, comment, share, and save them. Projects have collaboration-style features inspired by Instagram and GitHub.
+**MDP-Expo** is a **web platform for sharing student works (karya) among students of Universitas Multi Data Palembang (MDP)**. Students post apps, projects, photos, videos, and papers. A post can be as light as a short text plus a GitHub or project link (like a post on X or Threads), so **media is optional**. Other users browse the timeline, explore posts in a masonry grid, search by tags and title, like, comment, share, and save them. Projects have collaboration-style features inspired by Instagram and GitHub.
+
+The UI mixes three references (see §5): **LinkedIn** (page shell and profile header), **X** (timeline, composer, post style, settings), and **Instagram** (Explore-style search grid and profile tab bar). They are **style references only, not feature lists**.
 
 There are **two versions** of the platform:
 
-- **Internal**: MDP students. Can upload and edit their own posts.
-- **External**: outside visitors. **View only.** Must register first to like, comment, or share.
+- **Internal**: MDP students. Can post and edit their own posts.
+- **External**: outside visitors. **View only.** Must register first to like, comment, share, or save.
+
+The UI therefore has two views, **Internal** and **External** (plus the logged-out **Guest** state). It is **one app with one set of routes**. The UI adapts to the role (see "Views by role" in §5).
 
 Scale: small student project. **Prefer simple, readable code over clever or scalable architecture.**
 
@@ -49,16 +53,18 @@ Scale: small student project. **Prefer simple, readable code over clever or scal
 | # | Feature | Acceptance criteria |
 |---|---|---|
 | F1 | **Auth** | Register, verify OTP (email), **resend OTP** (60s cooldown), login, logout. Passwords hashed with bcrypt. JWT for sessions. Only verified users can log in. |
-| F2 | **Home** | Shows **all posts uploaded by users**, newest first, paginated. Post card shows media preview, title, author, tags. Has prodi tag filter chips. |
-| F3 | **Search** | Search by **tags and title** only. Case-insensitive. Shows result count and an empty-result state. Can combine with prodi tag chips. |
-| F4 | **Create / edit / delete post** | **Internal users only.** Post types: `app`, `photo`, `video`, `paper`. Upload media or PDF to Cloudinary. Fields: title, description, tags, optional GitHub repo URL, optional collaborators. Only the owner can edit or delete. |
-| F5 | **Post Detail** | Shows media, title, description, tags, author, collaborators, GitHub repo info (if public), like/comment/share/save actions, and comments list. |
+| F2 | **Home (timeline)** | X-style timeline of **all posts uploaded by users**, newest first, loaded with a "load more" button. Each post is a `PostItem` row. Internal users see a composer trigger at the top. Has prodi tag filter chips. Pinned posts get no special treatment on Home. |
+| F3 | **Search (Explore)** | Instagram Explore style: centered search pill, type tabs, prodi chips, and a **masonry grid** of `PostTile`s showing other users' projects, photos, videos, and papers. Search by **tags and title** only, case-insensitive, partial match. An empty query shows the explore feed (all posts, newest first). Shows result count when a query or filter is active, and an empty-result state. Can combine with prodi tag chips. |
+| F4 | **Create / edit / delete post** | **Internal users only.** Done in the **Composer dialog** (§5), opened with the **`+` Post button**. No separate route. Post types: `app`, `photo`, `video`, `paper`. Fields: title, description (the post text), tags, optional GitHub repo URL, optional project/domain URL, optional media, optional collaborators. **Media rules:** `photo` = 1 to 4 images, `video` = 1 video, `paper` = 1 PDF, `app` = 0 to 4 images. An `app` post with no media must have a repo URL or a project URL (a link-only post is valid). Files upload to Cloudinary. Only the owner can edit or delete. In edit mode the type and media are locked (§9). |
+| F5 | **Post Detail** | X-style thread view: expanded post, media, title, description, tags, author, collaborators, GitHub repo info (if public), project link, like/comment/share/save actions, comment box, and comments list. |
 | F6 | **Interactions** | **Like (toggle), comment, share (count).** Requires login. External users must register first. Guests get a login/register prompt. |
-| F7 | **Saved** | Toggle save on a post. Saved page lists the user's saved posts. Empty state required. |
-| F8 | **Profile** | Public profile with the user's posts. Owner can edit name, bio, prodi, avatar. |
+| F7 | **Saved** | Toggle save on any post. Saved posts are listed in the **Saved tab of the user's own profile**. That tab is **private** (only the owner sees it). Empty state required. |
+| F8 | **Profile** | Public profile `/profile/:id`. LinkedIn-style header (banner, overlapping avatar, name, headline, prodi, joined date, counts, bio). Tabs: **Posts** (X-style rows, pinned post first), **Saved** (owner only), **Collaboration** (posts where this user is tagged as a collaborator). Owner sees an "Edit profil" button that opens Settings. Which tabs show depends on the role (see "Views by role"). |
 | F9 | **Notifications** | Created on like, comment, and collaborator invite. List, mark one as read, mark all as read, unread badge. |
-| F10 | **AI suggestion (Gemini)** | Internal users can click "Suggest with AI" to get suggested tags and description. User can edit the result. Fails gracefully if Gemini is down. |
-| F11 | **Collaboration** | Owner can tag **internal** users as collaborators on a post. Collaborators appear on Post Detail and their profiles, and receive a notification. Plus GitHub repo info on Post Detail (see F5). |
+| F10 | **AI suggestion (Gemini)** | Internal users can click "Suggest with AI" in the Composer to get suggested tags and description. User can edit the result. Fails gracefully if Gemini is down. |
+| F11 | **Collaboration** | Owner can tag **internal** users as collaborators on a post (picker searches internal users). Collaborators appear on Post Detail and in the **Collaboration tab** of their profile, and receive a notification. Plus GitHub repo info on Post Detail (see F5). |
+| F12 | **Pin a post** | An owner can pin **exactly 1** of their own posts to their profile. The pinned post shows first in the Posts tab with a "Disematkan" label. Pinning another post asks for confirmation and replaces the old pin. Owner can unpin. Deleting the pinned post clears the pin. |
+| F13 | **Settings** | `/settings` (logged-in users) with two tabs: **Profil** (edit name, bio, prodi, avatar) and **Akun** (email and role shown read-only, Logout button). Nothing else. |
 
 ### Prodi tags (fixed)
 `#SI` `#TE` `#DKV` `#IF` `#MJ` `#AK`
@@ -69,6 +75,11 @@ Posts are categorized per prodi using these tags. Free hashtags are allowed too,
 
 - **Direct messaging / chat** (the "message" feature is local-only, a suggestion, and **backlog only**)
 - **Faculty division** (Fakultas Ekonomi & Bisnis / Fakultas Ilmu Komputer & Rekayasa). Future planning only. No faculty models, routes, filters, or UI.
+- **Follow system** (followers, following, "You might like", feed by following), **@username handles**
+- **Features of the reference apps that are not in the table above:** reposts/quotes, polls, GIFs, emoji picker, drafts, scheduled posts, location, view counts/analytics, trending topics, stories, highlights, Reels tab, LinkedIn connections/jobs/endorsements/"Open to work"
+- **Custom profile banner upload** (the banner is a fixed token-colored band)
+- **Separate apps, routes, or layouts per role.** One app; the UI adapts to Internal / External / Guest.
+- **More Settings options:** change password, delete account, notification preferences, privacy options
 - Post types other than `app`, `photo`, `video`, `paper`
 - Prodi tags other than the six listed above
 - Any backend other than Express, any database other than MongoDB
@@ -78,13 +89,13 @@ Posts are categorized per prodi using these tags. Free hashtags are allowed too,
 - Multi-language switching
 - Any feature **not listed in the IN SCOPE table**
 
-### 🟡 Optional extras (implement LAST, only after F1 to F11 are done and working)
+### 🟡 Optional extras (implement LAST, only after F1 to F13 are done and working)
 
 | Item | Rule |
 |---|---|
 | TanStack Query | May be used for data fetching and caching. Use it consistently or not at all. |
 | Share button behavior | Copy the post link to the clipboard and increment `shareCount`. No social media SDKs. |
-| Light/Dark theme toggle | Define the tokens for **both** themes from Phase 1. Build the moon/sun toggle button LAST. Persist the choice in `localStorage` (key `mdp-theme`), default to the system preference. |
+| Light/Dark theme toggle | Define the tokens for **both** themes from Phase 1. Build the moon/sun toggle button LAST (in the sidebar footer on desktop/tablet, and in the Settings title bar on phones). Persist the choice in `localStorage` (key `mdp-theme`), default to the system preference. |
 
 ---
 
@@ -92,35 +103,94 @@ Posts are categorized per prodi using these tags. Free hashtags are allowed too,
 
 | Role | How assigned | Can do |
 |---|---|---|
-| **Guest** | Not logged in | View Home, Search, Post Detail, Profile |
-| **External** | Registered, email domain **not** in `INTERNAL_EMAIL_DOMAINS` | Guest + like, comment, share, save, notifications, edit own profile |
-| **Internal** | Registered, email domain **is** in `INTERNAL_EMAIL_DOMAINS` | External + create, edit, delete **own** posts, AI suggestion, be tagged as collaborator |
+| **Guest** | Not logged in | View Home, Search, Post Detail, Profile (Posts and Collaboration tabs) |
+| **External** | Registered, email domain **not** in `INTERNAL_EMAIL_DOMAINS` | Guest + like, comment, share, save, notifications, Settings (edit own profile) |
+| **Internal** | Registered, email domain **is** in `INTERNAL_EMAIL_DOMAINS` | External + create, edit, delete, pin **own** posts, AI suggestion, be tagged as collaborator |
 
 **Rules**
 - Enforce permissions on the **backend**. Frontend checks are only for UX.
-- External users must never get upload or edit rights.
-- Only the post owner can edit or delete a post.
+- External users must never get posting, editing, or pinning rights.
+- Only the post owner can edit, delete, or pin a post.
+- The Saved tab and `GET /saved` are private to the logged-in owner.
+- `prodi` can be set by internal users only.
 
 ---
 
 ## 5. Screens
 
-Navigation (4 items, from the UI kit): **Home · Search · Saved · Profile**. Desktop and tablet use the top `Navbar`. Phones (below 720px) use the bottom `TabBar`. **Notifications** is a bell icon button in the header with an unread badge. Guests see only Home and Search plus Login/Register buttons; Saved and Profile appear after login. No page mockups are provided, so build every layout from the UI kit components in the design system below. Keep layouts simple, consistent, and responsive.
+### Reference mix (style only, not features)
 
-| # | Screen | Route | Access | Required elements |
-|---|---|---|---|---|
-| 1 | **Login** | `/login` | public | Email, password, Login button, link to Register |
-| 2 | **Register** | `/register` | public | Name, email, password (min. 8), Register button, link to Login |
-| 3 | **Verify OTP** | `/verify-otp` | public | OTP input, Verify button, **Resend OTP** with cooldown timer |
-| 4 | **Home** | `/` | public | All posts feed, prodi tag chips, pagination or load more, empty state |
-| 5 | **Search** | `/search` | public | Search input, prodi tag chips, result count, result list, empty state |
-| 6 | **Post Detail** | `/post/:id` | public | Media, title, description, tags, author, collaborators, GitHub repo info, like/comment/share/save, comments |
-| 7 | **Create Post** | `/post/new` | internal | Type select, file upload, title, description + "Suggest with AI", tags, optional repo URL, optional collaborators |
-| 8 | **Edit Post** | `/post/:id/edit` | owner | Same form as Create, prefilled |
-| 9 | **Saved** | `/saved` | auth | Saved posts list, empty state |
-| 10 | **Notifications** | `/notifications` | auth | Notification list, mark read, mark all read, empty state |
-| 11 | **Profile** | `/profile/:id` | public | Avatar, name, prodi, bio, user's posts |
-| 12 | **Edit Profile** | `/profile/edit` | auth | Name, bio, prodi, avatar, Save button |
+| Area | Reference | Take this | Do NOT take |
+|---|---|---|---|
+| Desktop navigation | **Simponi** (`simponi.mdp.ac.id`, MDP's own system) | Left sidebar of icons, **collapsed by default**, expandable to icon + label, active item as a filled rounded rectangle, toggle button at the top, content area that resizes | Its blue color scheme (use tokens), the top header band, nested sub-menus |
+| Page shell, profile header | **LinkedIn** | Left rail with a mini-profile card, right rail, profile banner with overlapping avatar and headline | Top navbar, connections, jobs, endorsements, "Open to", messaging |
+| Home timeline, composer, post rows, post detail, notifications, settings | **X** | Flat rows separated by lines, composer dialog, action row, thread-style post detail, settings tabs | Follow system, reposts, polls, GIFs, drafts, scheduling, views, trends, @handles |
+| Search, profile tabs, **phone navigation** | **Instagram** | Centered pill search, borderless media tiles with a corner type icon, icon-only underlined tabs, phone header (`+` left, brand center, bell right), icons-only bottom bar | Reels, stories, highlights, DMs, followers |
+
+### Layout and navigation
+
+**Navigation items:** **Home · Search · Notifications · Profile · Settings**, plus the **`+` Post button** (internal view only). Saved is **not** a nav item (it is a profile tab). Guests see Home and Search plus Masuk/Daftar.
+
+**Desktop and tablet (720px and up): `Sidebar`, Simponi style**
+- Left, full height, **icons only by default**. A toggle button at the top expands it to icon + label and collapses it back. Collapsed 72px, expanded 240px. The choice persists (`localStorage` key `mdp-sidebar`). The sidebar **pushes** the content area; it does not overlay it.
+- **No top navbar** on desktop. The `+` Post button is the first item of the sidebar.
+
+**Phone (below 720px): Instagram style**
+- `MobileHeader` (56px, sticky top): `+` on the left (internal only), brand in the center, bell and settings gear on the right.
+- `TabBar` (fixed bottom, **icons only**): Home, Search, Profile.
+- No sidebar. Page content has bottom padding for the TabBar and the safe area.
+
+**Main region (720px and up):** the area right of the sidebar. It is a size container with side padding `20px` and centered content (`max-width: 1200px`, Search `1040px`). The rails show or hide by the **main region's width**, using plain CSS `@container` queries (no plugin), so expanding the sidebar never breaks the layout:
+
+| Main region width | Home | Post Detail, Profile |
+|---|---|---|
+| 1200px and up | `LeftRail` (240) + timeline (`minmax(0, 600px)`) + `RightRail` (280), `20px` gaps | timeline + `RightRail` |
+| 940px to 1199px | timeline + `RightRail` (`LeftRail` hidden) | timeline + `RightRail` |
+| below 940px | timeline only, max 600px, centered | timeline only |
+
+- **Notifications, Settings:** always one centered column, max 600px. **Search:** full-width Explore container. **Auth pages:** centered card, max 420px.
+- Rails use `position: sticky; top: 20px`. Sub-page title bars (Post Detail, Notifications, Settings) are sticky at `top: 0` (desktop) or under the `MobileHeader` (phone).
+- **Timeline column (720px and up):** `1px --line` border on the left and right, no radius, no shadow. Rows are separated by `1px --line`. On phones the column is full width with no side borders.
+
+No page mockups are provided, so build every layout from the components in the design system below. Keep layouts simple, consistent, and responsive.
+
+| # | Screen | Route | Access | Layout | Required elements |
+|---|---|---|---|---|---|
+| 1 | **Login** | `/login` | public | auth card | Email, password, Login button, link to Register |
+| 2 | **Register** | `/register` | public | auth card | Name, email, password (min. 8), Register button, link to Login |
+| 3 | **Verify OTP** | `/verify-otp` | public | auth card | OTP input, Verify button, **Resend OTP** with cooldown timer |
+| 4 | **Home** | `/` | public | timeline + rails | Composer trigger (internal only), prodi tag chips, timeline of `PostItem` rows, load more, empty state |
+| 5 | **Search** | `/search` | public | Explore | Search pill, type tabs, prodi chips, result count, `MasonryGrid` of `PostTile`, load more, empty state |
+| 6 | **Post Detail** | `/post/:id` | public | timeline + right rail | Back bar, expanded post, collaborators, GitHub repo info, link cards, actions, comment box, comments |
+| 7 | **Notifications** | `/notifications` | auth | one column | Notification list, mark read, mark all read, empty state |
+| 8 | **Profile** | `/profile/:id` | public | timeline + right rail | `ProfileHeader`, `ProfileTabs`, tab content (Posts, Saved, Collaboration) |
+| 9 | **Settings** | `/settings` | auth | one column | Tabs **Profil** (name, bio, prodi, avatar, Save) and **Akun** (email, role, Logout) |
+
+**Composer (create + edit post) is a dialog, not a route.** It opens from the `+` button (sidebar on desktop/tablet, `MobileHeader` on phones), the Home composer trigger, and "Edit" in a post's menu. See "Screen specs".
+
+**Removed from the previous version. Do not recreate:** `/post/new`, `/post/:id/edit`, `/saved`, `/profile/edit`.
+
+### Views by role (Internal, External, Guest)
+
+One app, one set of routes. The UI adapts to a `viewRole` (`internal` | `external` | `guest`, where guest = not logged in), exposed by `AuthContext`. **Hiding UI is only UX. The backend enforces every permission (§4).**
+
+| UI element | Internal | External | Guest |
+|---|---|---|---|
+| `+` Post button (sidebar / `MobileHeader`) | ✅ | ❌ | ❌ |
+| Home composer trigger | ✅ | ❌ | ❌ |
+| Like, comment, share, save | ✅ | ✅ | ❌ (login/register prompt) |
+| Post `ellipsis` menu (Edit, Pin, Delete) | owner only | ❌ (owns no posts) | ❌ |
+| Composer: AI suggest, collaborator picker | ✅ | ❌ | ❌ |
+| Can be tagged as collaborator, can pin | ✅ | ❌ | ❌ |
+| Notifications (bell) | ✅ | ✅ | ❌ |
+| Sidebar items | Post, Home, Search, Notifications, Profile, Settings | Home, Search, Notifications, Profile, Settings | Home, Search, Masuk, Daftar |
+| Phone `TabBar` | Home, Search, Profile | Home, Search, Profile | Home, Search |
+| `LeftRail` card | MiniProfileCard | MiniProfileCard | JoinCard |
+| Own profile tabs | Posts, Saved, Collaboration | Saved only | n/a |
+| Someone else's profile tabs | internal user: Posts, Collaboration | external user: no tabs, `EmptyState` "Pengguna eksternal belum memiliki postingan" | same as logged in |
+| Profile headline | `#PRODI · Universitas Multi Data Palembang` | "Pengunjung eksternal" | n/a |
+| Settings (`/settings`) | Profil (name, bio, prodi, avatar) + Akun | Profil (name, bio, avatar, **no prodi**) + Akun | redirect to `/login` |
+| Settings > Akun role label | "Internal" | "Eksternal" | n/a |
 
 ### Design system (source: `design/MDP_ExPo_UI_Kit.html`)
 
@@ -227,36 +297,93 @@ Sizes: page title `clamp(36px, 6vw, 60px)`, section title `26px`, card title `20
 
 #### Shape, spacing, motion
 - **Radii:** `8px` small, `12px` buttons/inputs, `16px` cards, `20px` mobile tab bar, `999px` pills (badges, actions, search, tabs, nav items).
-- **Layout:** content container `max-width: 1040px`, side padding `20px`. Post grid: `repeat(auto-fit, minmax(260px, 1fr))` with `20px` gap.
+- **Layout:** see "Layout and navigation" above. Shell pages use a `max-width: 1200px` container, Search uses `max-width: 1040px`, side padding `20px`. The old card grid (`auto-fit, minmax(260px, 1fr)`) is replaced by the timeline column and `MasonryGrid`.
 - **Focus:** every interactive element shows `outline: 3px solid var(--ring)` with `2px` offset on `:focus-visible`.
 - **Motion:** short transitions (`.12s` to `.25s`). Like/save icon uses a `pop` animation (`.35s`, scale 1 → 1.35 → 1). Respect `prefers-reduced-motion` (disable animation and transitions).
 - **Mobile:** `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">` and respect `env(safe-area-inset-top/bottom)`.
 
 #### Icons
-Use **Lucide** (`lucide-react`), `20px`, stroke width `2`. Icons used in the kit: `layers` (brand mark), `house`, `compass`/`search`, `bookmark`, `user`, `heart`, `message-circle`, `share-2`, `bell`, `plus`, `check`, `download`, `settings`, `mail`, `star`, `moon`, `sun`, `arrow-right`. Post type fallback icons (derived, not in the kit): `app` → `app-window`, `photo` → `image`, `video` → `video`, `paper` → `file-text`. Icon-only buttons must have an `aria-label`.
+Use **Lucide** (`lucide-react`), `20px`, stroke width `2`. Icons used in the kit: `layers` (brand mark), `house`, `compass`/`search`, `bookmark`, `user`, `heart`, `message-circle`, `share-2`, `bell`, `plus`, `check`, `download`, `settings`, `mail`, `star`, `moon`, `sun`, `arrow-right`. Post type fallback icons (derived, not in the kit): `app` → `app-window`, `photo` → `image`, `video` → `video`, `paper` → `file-text`. Other derived icons: `arrow-left`, `x`, `ellipsis`, `pin`, `paperclip`, `git-branch` (repo), `link` (project), `external-link`, `hash`, `user-plus`, `sparkles` (AI), `play`, `images`, `layout-list`, `users`, `calendar`. **Do not use brand icons** (no GitHub/Instagram/X logos). If a Lucide name does not exist in the installed version, pick the closest icon and report it. Icon-only buttons must have an `aria-label`.
 
 #### Components (build once, reuse everywhere)
 
 | Component | File | Spec from the kit |
 |---|---|---|
 | **Button** | `components/ui/button.tsx` | Variants: `primary` (`--hi` / `--on-hi`), `accent` (`--alt` / `--on-alt`), `outline` (transparent, `2px` border `--text`), `ghost`. Sizes: `sm` 36px, `md` 44px (default), `lg` 52px. `icon` variant is square (44 / 36px). Radius 12px, font DM Sans 600 15px, gap 8px, press scale `.97`, disabled opacity `.4`. **One primary button per view.** |
-| **ActionButton** (like, save, comment, share) | `components/ActionButton.tsx` | Pill, height 40px, `1.5px` border `--line`, surface background, font 600 14px. Toggle buttons use `aria-pressed`. Pressed state: border and text `--hi`, background `--soft`, icon filled. Variant `solid` (like): pressed background `--hi` with `--on-hi` text. Shows a count when given. Runs the `pop` animation on toggle. |
+| **ActionButton** (like, save, comment, share) | `components/ActionButton.tsx` | Pill, height 40px, `1.5px` border `--line`, surface background, font 600 14px. Toggle buttons use `aria-pressed`. Pressed state: border and text `--hi`, background `--soft`, icon filled. Variant `solid` (like): pressed background `--hi` with `--on-hi` text. Variant **`bare`** (derived, used in `PostItem` and Post Detail action rows, X style): no border, no background, `--muted` icon and count, hover `--soft`, pressed = icon and count `--hi` with filled icon. Shows a count when given. Runs the `pop` animation on toggle. |
 | **Input** / **SearchInput** | `components/ui/input.tsx` | Height 46px, radius 12px, `1.5px` border `--line`, surface background, leading Lucide icon, label above (14px, 500). Focus: border `--ring` plus `0 0 0 3px` ring at 25% opacity. `SearchInput` is the same with pill radius. |
 | **Switch** | `components/ui/switch.tsx` | Track 48x28, knob 22px. On state uses `--hi`. Visible focus ring. |
-| **Tabs** | `components/ui/tabs.tsx` | Pill group on `--soft` background, 4px padding. Tab height 36px, 14px 600. Selected tab: surface background, `--text`, shadow. Use `role="tablist"` / `role="tab"` / `aria-selected`. Use for type filter (All, App, Photo, Video, Paper) and profile sections. |
+| **Tabs** | `components/ui/tabs.tsx` | Pill group on `--soft` background, 4px padding. Tab height 36px, 14px 600. Selected tab: surface background, `--text`, shadow. Use `role="tablist"` / `role="tab"` / `aria-selected`. Use for the type filter on Search (All, App, Photo, Video, Paper), the type picker in the Composer, and the Settings tabs. **Not** used for profile tabs (see `ProfileTabs`). |
 | **Badge** | `components/ui/badge.tsx` | Pill, height 26px, 13px 600. Variants: `hi`, `alt`, `soft` (soft has a `--line` border). Optional 14px icon. Use `alt` for post type on the card media, `soft` for tags. |
 | **TagChip** (derived) | `components/TagChip.tsx` | Selectable prodi/hashtag chip. Off: `Badge soft`. On: `Badge hi`. Used for the prodi filter on Home and Search. |
-| **UserAvatar** | `components/UserAvatar.tsx` | 44px circle, `--alt` background, `--on-alt` initials in Bricolage Grotesque 700 16px. Shows the avatar image when `avatarUrl` exists. Optional status dot. |
-| **PostCard** | `components/PostCard.tsx` | Card: surface, `1px` border `--line`, radius 16px, `--shadow`. **Media area** 140px high (shows the cover image/preview; fallback uses `--hi` background and the type icon, 48px), post type `Badge alt` at top-left. **Body**: title (Bricolage 20px), short description (muted, 15px), tags. **Footer**: like `ActionButton`, spacer, small `Button` "Open". Whole card is keyboard accessible. |
-| **Navbar** (desktop/tablet) | `components/Navbar.tsx` | Sticky top, height 64px, bg `--bg`, bottom border `--line`. Left: brand (`layers` icon in a 32px rounded `--hi` square + "MDP ExPo", Bricolage 800 20px). Right: nav pills (icon + label, 8px 12px padding, pill radius, muted text). Hover: `--soft`. Active (`aria-current="page"`): `--hi` background and `--on-hi` text. Then notification bell and theme toggle (icon `ghost` buttons). |
-| **TabBar** (phone) | `components/TabBar.tsx` | 4 equal columns, max width 420px, surface background, `1px` border, radius 20px, `--shadow`, 6px padding. Item: icon above 12px label, muted. Active: `--hi` pill with `--on-hi`. Items: Home, Search, Saved, Profile. |
+| **UserAvatar** | `components/UserAvatar.tsx` | Circle, `--alt` background, `--on-alt` initials in Bricolage Grotesque 700. Shows the avatar image when `avatarUrl` exists. Sizes: `sm` 32px, `md` 44px (default, timeline), `lg` 56px (mini-profile card), `xl` 96px phone / 120px ≥720px (profile header). Optional status dot. |
+| **PostItem** (derived, X style) | `components/PostItem.tsx` | Timeline row, **not a card**: padding `16px 20px`, bottom border `1px --line`, hover `--soft`, no shadow. `UserAvatar md` on the left, content column on the right (12px gap). **Optional label line** (profile only, pinned): `pin` icon 14px + "Disematkan", muted 13px. **Header line:** author name (DM Sans 600 15px), `#PRODI` muted 14px, "·", relative time (muted; use `Intl.RelativeTimeFormat('id')`), and on the far right an `ellipsis` ghost icon button with a dropdown **for the owner only** (Edit, Sematkan/Lepas sematan, Hapus; Hapus uses outline + confirmation dialog). **Body, in order:** title (Bricolage 20px) → description (DM Sans 16px/1.55, `white-space: pre-wrap`, clamped to 6 lines with a "Selengkapnya" link to Post Detail) → tags row (`Badge alt` with the type icon and label first, then `Badge soft` tags that link to `/search?tags=`) → media → `LinkCard`s (repo, then project) → action row. **Media:** 1 image = full width, max-height 420px; 2 images = 2 columns; 3 to 4 images = 2x2 grid; radius 16px, `1px --line` border, `object-fit: cover`. Video = `<video controls preload="metadata">`. Paper = a `LinkCard`-style row with `file-text` icon, title, "PDF" and opens the file in a new tab. Every media has a fallback (`--hi` background + 48px type icon). **Action row** (`ActionButton bare`): comment (count, goes to Post Detail), like (`heart`, count), share (`share-2`, count), and save (`bookmark`, pushed to the right). The title is a real `Link` to `/post/:id`; clicking empty row space also navigates (mouse only). Description and all user text render as **plain text, never as HTML**. |
+| **PostTile** (derived, Instagram style) | `components/PostTile.tsx` | Borderless link tile for the masonry grid, radius `12px`, overflow hidden. **Cover:** first image, `object-fit: cover`, `aspect-ratio` = media width / height **clamped to 0.6 to 1.5** (unknown = 1). Video with no poster uses the Cloudinary video URL with a `.jpg` extension. **Fallback (no image, e.g. link-only `app` or `paper`):** `--hi` background, `--on-hi` text, type icon 48px, title in Bricolage 20px clamped to 4 lines, padding 16px; aspect `1 / 1` for `app` and `3 / 4` for `paper`. **Corner icon** (top-right, 8px inset, `Badge alt` icon-only): video → `play`, 2+ images → `images`, paper → `file-text`, `app` → `app-window`, single photo → none. **Hover/focus-visible overlay (desktop):** background `color-mix(in srgb, var(--bg) 85%, transparent)`, title (Bricolage 16px, 2 lines), and `heart` + `message-circle` counts. No overlay on touch. Whole tile is a `Link` to `/post/:id` with `aria-label` = title. |
+| **MasonryGrid** | `components/MasonryGrid.tsx` | Generic, **no masonry package**. Columns depend on the **grid container's own width** (use `ResizeObserver`, not the viewport, because the sidebar changes the available width): **2** below 560px, **3** from 560px to 899px, **4** from 900px. Gap `8px`. Items are placed **in order, each into the currently shortest column**, using an estimated height of `1 / aspect` (`getAspect(item)` prop, same clamp as `PostTile`). Appending a page must not move earlier items. Each column is a flex column. |
+| **LinkCard** (derived) | `components/LinkCard.tsx` | Whole card is an `<a target="_blank" rel="noopener noreferrer">`. Border `1px --line`, radius 16px, padding 12px, surface background. Left: 36px rounded `--soft` square with an icon (`git-branch` for repo, `link` for project). Middle: primary line (repo = `owner/name`, project = hostname) 15px 600, secondary line = URL, muted 14px, truncated. Right: `external-link` icon 16px. **No network call** (no API, no scraping). The richer GitHub info (stars, forks, language, description, updated) shows only on Post Detail. |
+| **Sidebar** (≥720px, Simponi style) | `components/Sidebar.tsx` | Left, full viewport height (`position: sticky; top: 0; height: 100dvh`), bg `--surface`, `1px --line` right border, padding 12px. **Collapsed (default) 72px, expanded 240px**, width transition `.2s` (none with reduced motion). State in `localStorage` key `mdp-sidebar` (`collapsed` \| `expanded`), wrapped in try/catch. It pushes the main region. **Top row:** collapsed = only the toggle (ghost icon button, `panel-left-open`, `aria-label` "Perluas menu"); expanded = brand (`layers` icon in a 32px rounded `--hi` square + "MDP ExPo", Bricolage 800 20px) and the toggle (`panel-left-close`, "Ciutkan menu"). The toggle has `aria-expanded`. **Items:** rows 48px high, radius 12px, icon 20px, label DM Sans 600 15px. Collapsed = icon centered, label hidden visually, each item keeps `aria-label` and `title`. Hover `--soft`. Active (`aria-current="page"`) = `--hi` background with `--on-hi` (like Simponi's filled active item). **Order:** `+` **Post** (internal only; `Button accent`, icon `plus`, label "Post"; a 48px square when collapsed) → Home (`house`) → Search (`search`) → Notifications (`bell`, unread `Badge alt`: on the icon's corner when collapsed, at the row end when expanded) → Profile (`user`, to own profile) → Settings (`settings`). **Footer** (pushed to the bottom): optional `ThemeToggle`. **Guests:** only Home and Search, and in the footer "Masuk" (`log-in`, outline) and "Daftar" (`user-plus`, primary). |
+| **MobileHeader** (phone) | `components/MobileHeader.tsx` | Below 720px only. Sticky top, height 56px, bg `--bg`, `1px --line` bottom border, side padding 12px, respects `env(safe-area-inset-top)`. Three zones. **Left:** `plus` ghost icon button (`aria-label` "Buat postingan", opens the Composer), **internal only**; otherwise an empty 44px spacer so the brand stays centered. **Center:** brand (`layers` icon in a 28px rounded `--hi` square + "MDP ExPo", Bricolage 800 20px). **Right:** bell (ghost icon, unread `Badge alt`) and settings gear (`settings`, to `/settings`). **Guests:** brand on the left, `Button ghost sm` "Masuk" and `Button primary sm` "Daftar" on the right (no `+`, bell, or gear). |
+| **TabBar** (phone, Instagram style) | `components/TabBar.tsx` | Below 720px only. A **flush bottom bar**, not floating: full width, bg `--bg`, `1px --line` top border, height 56px plus `env(safe-area-inset-bottom)`, equal columns. **Icons only** (Lucide **24px**, the one exception to the 20px rule, for touch size), each with an `aria-label`, no text labels. Items: **Home** (`house`), **Search** (`search`), **Profile** (`UserAvatar sm`, 32px). Active (`aria-current="page"`): the icon sits in a `--hi` pill with `--on-hi`; the avatar gets a 2px `--hi` ring. **Guests:** Home and Search only. |
+| **LeftRail** | `components/LeftRail.tsx` | Home only, when the main region is 1200px or wider. Logged in: **MiniProfileCard** (surface card, radius 16, `1px --line`, `--shadow`): 56px `--soft` strip on top, `UserAvatar lg` overlapping it, name (Bricolage 20px), headline (muted 14px), `Button ghost sm` "Lihat profil". Guest: **JoinCard** with title "Gabung MDP ExPo", one helper line, `Button accent` "Daftar" and `Button outline` "Masuk". No extra API calls (uses the `me` data). |
+| **RightRail** | `components/RightRail.tsx` | When the main region is 940px or wider, on Home, Post Detail, Profile. One card **"Jelajahi prodi"** with the six prodi `TagChip`s as links to `/search?tags=<code>`, then a small muted footer line "© 2026 MDP ExPo". Nothing else (no trends, no suggestions). |
+| **ProfileHeader** | `components/ProfileHeader.tsx` | **Banner:** height 120px phone / 160px ≥720px, `--soft` background, `1px --line` bottom border, not customizable. **Avatar:** `UserAvatar xl`, left aligned, overlapping the banner bottom by half, `4px` ring in `--bg`. **Top-right action:** owner = `Button outline sm` "Edit profil" (to `/settings`); visitors = nothing (no Follow, no Message). **Then:** name (Bricolage 800 26px), headline (muted 15px: internal = `#PRODI · Universitas Multi Data Palembang`, prodi omitted if empty; external = "Pengunjung eksternal"), meta row with `calendar` icon "Bergabung <bulan tahun>" (muted 14px), counts line "**12** Postingan · **3** Kolaborasi", then bio (16px, `pre-wrap`, plain text). |
+| **ProfileTabs** (derived, Instagram style) | `components/ProfileTabs.tsx` | Full-width bar, equal columns, height 48px, `1px --line` bottom border. **Icon-only** (Lucide 20px) with `aria-label` and `title`, `role="tablist"` / `role="tab"` / `aria-selected`. Active: icon `--text` and a `2px --hi` underline on the bottom edge. Inactive: `--muted`, hover `--soft`. Order: **Posts** (`layout-list`), **Saved** (`bookmark`, **owner only**, hidden for visitors), **Collaboration** (`users`). Which tabs show depends on the role (see "Views by role"). |
 | **Toast** | `components/ui/toast.tsx` | Fixed bottom center (24px above the safe area), background `--text`, text `--bg`, radius 12px, check icon, `role="status"`, hides after about 2s. Use for success messages ("Changes saved", "Link copied"). |
 | **ThemeToggle** (optional, last) | `components/ThemeToggle.tsx` | Ghost icon button, moon in light and sun in dark. Sets `data-theme` on `<html>` and saves `mdp-theme`. Wrap storage access in try/catch. |
 | **EmptyState** (derived) | `components/EmptyState.tsx` | Centered Lucide icon, title (Bricolage), muted helper text, optional primary `Button`. Built only from kit tokens. |
 
-**Not in the kit** (dialog, textarea, select, file upload, comment item, skeleton, pagination): use the matching shadcn/ui component, style it only with the tokens above, and keep the same radii, borders, focus ring, and fonts. Do not introduce new colors.
+**Not in the kit** (dialog, dropdown menu, textarea, select, file upload, comment item, skeleton, pagination/load more): use the matching shadcn/ui component, style it only with the tokens above, and keep the same radii, borders, focus ring, and fonts. Do not introduce new colors.
 
-#### Accessibility (from the kit)
+### Screen specs
+
+#### Home (`/`)
+- Top of the timeline column: **composer trigger** for internal users (a `UserAvatar` + a read-only pill that says "Bagikan proyekmu…" + muted icons `image`, `file-text`, `git-branch`, `link`). Clicking anything opens the Composer dialog. It has **no Post button** of its own (the sidebar already has a `+` button). External users and guests do not see it.
+- Under it, a horizontally scrollable row of prodi `TagChip`s (single row, "Semua" first). Then `PostItem` rows, newest first, with a "Muat lebih banyak" button. Loading = skeleton rows. Empty = `EmptyState`.
+
+#### Search (`/search`)
+- Centered `SearchInput` pill (max 640px, `search` icon, placeholder "Cari judul atau tag"), debounced 300ms. Under it: type `Tabs` (All, App, Photo, Video, Paper) and prodi `TagChip`s (multi-select, matches **any** selected tag).
+- State lives in the URL: `/search?q=&tags=&type=`. Links from `TagChip`s elsewhere use this.
+- Below: result count ("24 hasil") **only when a query or filter is active**, then the `MasonryGrid` of `PostTile`s, then "Muat lebih banyak". With no query and no filter it is the explore feed (all posts, newest first). Empty result = `EmptyState`.
+- No left or right rail on this page.
+
+#### Post Detail (`/post/:id`)
+- Sticky title bar: `arrow-left` ghost icon button + "Postingan" (Bricolage 20px).
+- Post at full size, X-thread style: author block (avatar, name, `#PRODI`, links to profile) → title → full description (no clamp) → tags → media (full width, not cropped to 420px) → `LinkCard`s → full timestamp (`toLocaleString('id-ID')`) → action row (`ActionButton bare` with counts).
+- **Collaborators** row (only if any): `UserAvatar sm` + name chips linking to profiles.
+- **GitHub repo info** card (only if `repoUrl`): name, description, stars, forks, language, last updated, from `GET /posts/:id/repo`. If private, missing, or rate-limited, show "Info repo tidak tersedia" and keep the plain `LinkCard`. Never crash the page.
+- **Comment box:** `UserAvatar` + textarea "Tulis komentar…" + `Button primary sm` "Kirim". Guests and external-forbidden actions show the login/register prompt.
+- **Comments list:** reply-style rows (avatar, name, relative time, plain text). Comment owner gets an `ellipsis` menu with "Hapus" (outline + confirmation dialog). Load more at 12.
+- Unknown id = `EmptyState` "Postingan tidak ditemukan".
+
+#### Composer dialog (create + edit)
+Modeled on the X composer. shadcn `Dialog`, full-screen on phones.
+- **Top row:** `x` ghost icon button (close) on the left. Closing with unsaved input asks for confirmation. **No drafts.**
+- **Body:** `UserAvatar` on the left; on the right, in order:
+  1. Type `Tabs sm`: **App · Foto · Video · Paper** (default `App`; locked in edit mode).
+  2. `Input` "Judul" (max 100).
+  3. Auto-growing textarea "Bagikan proyekmu…" = description (max 1000).
+  4. Attachment previews with an `x` remove button (when files are chosen).
+  5. Optional inputs that appear when their toolbar icon is toggled: repo URL, project URL, tags, collaborators.
+- **Toolbar row** (ghost icon buttons, 20px, icon color `--hi`, all with `aria-label`): `paperclip` attach (accepts only what the selected type allows), `git-branch` repo URL, `link` project URL, `hash` tags, `user-plus` collaborators, `sparkles` "Suggest with AI" (F10). On the right: character counter (muted 14px) and **`Button primary` "Posting"** (the only primary button in the dialog).
+- **Tags:** up to 5. Prodi chips from the fixed list plus free hashtags (`a-z`, `0-9`, `_`, max 24 chars), stored lowercase without `#`.
+- **Collaborators:** search box using `GET /users/search?q=` (internal users only), selected users shown as removable chips.
+- **Validation** mirrors the backend Zod rules (F4 media rules, URL rules in §6). Submit is disabled while invalid or uploading. Show upload progress. On success: close, Toast "Postingan dibagikan", refresh Home.
+- **Edit mode:** same dialog, prefilled. Type and media are locked (cannot be changed). Newly added collaborators get a notification.
+
+#### Profile (`/profile/:id`)
+- `ProfileHeader`, then `ProfileTabs` (tabs by role, see "Views by role"; if no tab is visible, show an `EmptyState`).
+- **Posts tab:** the pinned post first (with the "Disematkan" label, shown once), then the user's other posts as `PostItem` rows, newest first, load more. Empty = `EmptyState`.
+- **Saved tab (owner only):** the user's saved posts as `PostItem` rows. Empty = `EmptyState` "Belum ada postingan tersimpan".
+- **Collaboration tab:** posts by **other** users where this user is a collaborator, as `PostItem` rows. Empty = `EmptyState`.
+- Pinning: owner uses the `ellipsis` menu on one of their own posts. If a pin already exists, ask "Ganti postingan yang disematkan?" in a confirmation dialog. Unpin from the same menu.
+- Unknown id = `EmptyState` "Profil tidak ditemukan".
+
+#### Settings (`/settings`)
+- Sticky title bar "Pengaturan" + `Tabs`: **Profil** and **Akun**. On phones the optional `ThemeToggle` sits at the right end of this title bar.
+- **Profil:** avatar upload, name, bio (max 200), prodi select (**internal users only**; the six codes, optional), `Button primary` "Simpan". Toast "Perubahan disimpan".
+- **Akun:** email and role (Internal/Eksternal) shown read-only, and an outline `Button` "Keluar" (log out, clear token, go to Home). No other options.
+
+### Accessibility (from the kit)
 - Toggle buttons use `aria-pressed`. Current nav item uses `aria-current="page"`. Toast uses `role="status"`. Tabs use `role="tablist"`.
 - Icon-only buttons have an `aria-label`.
 - Focus ring visible in both themes. Text contrast stays readable in both themes (use `--text` / `--muted` on `--bg` / `--surface`; `--on-hi` on `--hi`; `--on-alt` on `--alt`).
@@ -273,38 +400,50 @@ Use **Lucide** (`lucide-react`), `20px`, stroke width `2`. Icons used in the kit
 
 | Model | Fields |
 |---|---|
-| `User` | `name`, `email` (unique), `passwordHash`, `role` (`internal` \| `external`), `prodi` (one of SI, TE, DKV, IF, MJ, AK; optional), `avatarUrl`, `bio`, `isVerified`, `otp` (`codeHash`, `expiresAt`, `lastSentAt`), `savedPosts` ([Post]), timestamps |
-| `Post` | `author` (User), `type` (`app` \| `photo` \| `video` \| `paper`), `title`, `description`, `tags` ([String], lowercase, no `#`), `media` ([{ `url`, `publicId`, `resourceType` }]), `repoUrl` (optional, public GitHub only), `collaborators` ([User]), `likes` ([User]), `shareCount`, timestamps |
+| `User` | `name` (max 60), `email` (unique), `passwordHash`, `role` (`internal` \| `external`), `prodi` (one of SI, TE, DKV, IF, MJ, AK; optional), `avatarUrl`, `bio` (max 200), `isVerified`, `otp` (`codeHash`, `expiresAt`, `lastSentAt`), `savedPosts` ([Post]), `pinnedPost` (Post, optional, max 1), timestamps |
+| `Post` | `author` (User), `type` (`app` \| `photo` \| `video` \| `paper`), `title` (max 100), `description` (max 1000), `tags` ([String], lowercase, no `#`, max 5), `media` ([{ `url`, `publicId`, `resourceType`, `width`?, `height`? }], 0 to 4 items), `repoUrl` (optional, public GitHub only), `projectUrl` (optional), `collaborators` ([User]), `likes` ([User]), `shareCount`, `commentCount`, timestamps |
 | `Comment` | `post` (Post), `author` (User), `text`, timestamps |
 | `Notification` | `recipient` (User), `actor` (User), `type` (`like` \| `comment` \| `collab_invite`), `post` (Post), `isRead`, timestamps |
 
-**Indexes:** text index on `Post.title` and `Post.tags`; index on `Post.author`, `Post.createdAt`.
+**Indexes:** `Post.author`, `Post.createdAt`, `Post.collaborators`, `Post.tags`.
 
 **Rules**
 - Never return `passwordHash` or `otp` from the API.
 - Tags are stored lowercase without `#` and displayed with `#`.
+- **Post validation (Zod):**
+  - `photo` needs 1 to 4 images. `video` needs exactly 1 video. `paper` needs exactly 1 PDF. `app` allows 0 to 4 images and, with no media, **needs `repoUrl` or `projectUrl`**.
+  - `repoUrl` must match `https://github.com/<owner>/<repo>`.
+  - `projectUrl` must be a valid `http` or `https` URL. **Reject every other protocol** (e.g. `javascript:`).
+  - `collaborators` must be internal users and cannot include the author.
+- **Search:** case-insensitive, partial match using an **escaped** regex (never put raw user input in a regex) on `title` and `tags`. `q` has a leading `#` stripped. `tags=` filters posts that have **any** of the given tags. `q` and `tags` combine with AND.
+- **Post responses** never include the raw `likes` array. They include `author` ({ id, name, avatarUrl, prodi }), `likeCount`, `commentCount`, `shareCount`, `likedByMe`, and `savedByMe` (both `false` for guests).
 - OTP: 6 digits, stored hashed, expires in 10 minutes, resend cooldown 60 seconds.
-- Deleting a post deletes its Cloudinary assets, comments, and related notifications.
-- Paginate every list endpoint (default `limit=12`, max `50`).
+- **Deleting a post** deletes its Cloudinary assets, comments, and related notifications, removes it from every user's `savedPosts`, and clears `pinnedPost` if it points to it.
+- Paginate every list endpoint (default `limit=12`, max `50`). List data shape: `{ items, page, limit, total }`.
 
 ### API endpoints
-Base path `/api`. Response shape: `{ success, data?, message? }`. All errors go through one central `errorHandler`.
+Base path `/api`. Response shape: `{ success, data?, message? }`. All errors go through one central `errorHandler`. Public read endpoints use `optionalAuth` so logged-in viewers get `likedByMe` and `savedByMe`.
 
 | Area | Method + Path | Access |
 |---|---|---|
 | Auth | `POST /auth/register`, `/auth/verify-otp`, `/auth/resend-otp`, `/auth/login` | public |
 | Auth | `GET /auth/me` | auth |
 | Posts | `GET /posts`, `GET /posts/search?q=&tags=&type=`, `GET /posts/:id`, `GET /posts/:id/repo` | public |
-| Posts | `POST /posts`, `POST /posts/ai-suggest` | internal |
+| Posts | `POST /posts` (multipart), `POST /posts/ai-suggest` | internal |
 | Posts | `PATCH /posts/:id`, `DELETE /posts/:id` | owner |
+| Posts | `POST /posts/:id/pin`, `DELETE /posts/:id/pin` | owner |
 | Interactions | `POST /posts/:id/like`, `/posts/:id/comments`, `/posts/:id/share`, `/posts/:id/save` | auth |
 | Interactions | `GET /posts/:id/comments` | public |
 | Interactions | `DELETE /comments/:id` | comment owner |
-| Saved | `GET /saved` | auth |
-| Users | `GET /users/:id` | public |
-| Users | `PATCH /users/me` | auth |
+| Saved | `GET /saved` | auth (own only) |
+| Users | `GET /users/search?q=` (internal users only, max 10, for the collaborator picker) | internal |
+| Users | `GET /users/:id` (includes `postCount`, `collabCount`, and the pinned post id) | public |
+| Users | `GET /users/:id/posts` (excludes the pinned post), `GET /users/:id/collaborations` | public |
+| Users | `PATCH /users/me` (multipart, for avatar) | auth |
 | Notifications | `GET /notifications`, `PATCH /notifications/:id/read`, `PATCH /notifications/read-all` | auth |
 | Health | `GET /health` | public |
+
+**Route order:** declare `/posts/search` before `/posts/:id`, and `/users/search` before `/users/:id`.
 
 ---
 
@@ -317,14 +456,16 @@ mdp-expo/
 │   ├── tsconfig.json              # strict mode ON
 │   └── src/
 │       ├── api/                   # axios instance + typed API functions (the ONLY place calling axios)
-│       ├── components/            # Navbar, TabBar, PostCard, ActionButton, TagChip, UserAvatar, EmptyState, ThemeToggle (.tsx)
-│       │   └── ui/                # shadcn/ui themed with the tokens (button, input, switch, tabs, badge, toast, ...)
+│       ├── components/            # Sidebar, MobileHeader, TabBar, LeftRail, RightRail, PostItem, PostTile, MasonryGrid, LinkCard,
+│       │                          # ComposerDialog, ProfileHeader, ProfileTabs, ActionButton, TagChip, UserAvatar,
+│       │                          # EmptyState, ThemeToggle (.tsx)
+│       │   └── ui/                # shadcn/ui themed with the tokens (button, input, switch, tabs, badge, toast, dialog, dropdown-menu, ...)
 │       ├── context/               # AuthContext.tsx
-│       ├── hooks/                 # useX.ts
+│       ├── hooks/                 # useX.ts (e.g. useColumns, useDebounce, useSidebar)
 │       ├── pages/                 # one .tsx file per screen in §5
-│       ├── routes/                # router, ProtectedRoute, InternalRoute
+│       ├── routes/                # router, ProtectedRoute
 │       ├── types/                 # shared types: user.ts, post.ts, comment.ts, notification.ts, api.ts
-│       ├── lib/                   # utils, constants (tags, post types, strings)
+│       ├── lib/                   # utils, constants (tags, post types, limits, Indonesian strings)
 │       ├── index.css              # design tokens (light + dark), Tailwind base, font setup
 │       ├── vite-env.d.ts          # typing for import.meta.env (VITE_API_URL)
 │       └── main.tsx
@@ -335,7 +476,7 @@ mdp-expo/
 │       ├── routes/                # auth, posts, comments, users, notifications
 │       ├── controllers/           # thin: parse request, call service, send response
 │       ├── services/              # otp, github, gemini, notification, upload
-│       ├── middleware/            # requireAuth, requireRole, validate, upload, errorHandler
+│       ├── middleware/            # requireAuth, optionalAuth, requireRole, validate, upload, errorHandler
 │       ├── validators/            # Zod schemas
 │       ├── app.js
 │       └── server.js
@@ -372,12 +513,12 @@ Never hard-code secrets. Never commit `.env`. Provide `.env.example` files.
 
 ### Coding rules
 - **Language:** **Client: TypeScript** (`.ts` / `.tsx`, `strict: true`). **Server: JavaScript** (ES modules). Code, identifiers, and comments in **English**.
-- **Types (client):** define shared types in `src/types/` (`User`, `Post`, `Comment`, `Notification`, `ApiResponse<T>`, `Role`, `PostType`, `ProdiTag`) so they mirror the models in §6. Type all props, hooks, context values, and API function return values.
+- **Types (client):** define shared types in `src/types/` (`User`, `Post`, `Comment`, `Notification`, `ApiResponse<T>`, `Role`, `ViewRole` (`'internal' | 'external' | 'guest'`), `PostType`, `ProdiTag`) so they mirror the models in §6. Type all props, hooks, context values, and API function return values.
 - **No shortcuts:** no `any`, no `@ts-ignore`, no non-null `!` assertions without a clear reason. Use `unknown` and narrow it. Use union types for fixed values (e.g. `type PostType = 'app' | 'photo' | 'video' | 'paper'`).
 - **Separation:** pages do not call axios directly. Pages → hooks/api → backend. On the server: routes → controllers → services → models.
 - **Validation:** every request body, query, and param is validated with Zod before reaching the controller.
 - **Security:** hash passwords with bcrypt, protect routes with JWT middleware, use `helmet`, restrict CORS to `CLIENT_URL`, rate-limit auth routes.
-- **Reuse components:** build `PostCard`, `TagChip`, `EmptyState`, etc. once and reuse. Don't copy-paste UI.
+- **Reuse components:** build `PostItem`, `PostTile`, `TagChip`, `EmptyState`, etc. once and reuse. Don't copy-paste UI.
 - **Responsive:** works on mobile, tablet, and desktop. No fixed-pixel page layouts.
 - **States:** every list needs loading and empty states. Every image/video needs a fallback.
 - **No dead code, no TODO spam, no unused packages.**
@@ -414,9 +555,22 @@ npm run preview                # preview production build
 | **Collaboration (F11)** | Implemented as **tagged collaborators + GitHub repo info**. No follow system, no pull requests, no in-app code hosting. |
 | **Prodi tag names** | Show the tag codes only (`#SI`, `#TE`, ...) until the owner provides full prodi names. |
 | **Guest visibility** | Guests can see Post Detail including comments and repo info. Actions are blocked. |
-| **Saved / Notifications access** | Available to all **logged-in** users (internal and external). |
+| **Saved / Notifications access** | Notifications for all **logged-in** users. Saved is a **private** tab on the user's own profile. |
 | **UI language** | Indonesian for user-facing text, kept in one constants file. Code and comments in English. |
-| **Navigation items** | The UI kit has 4 nav slots, so use **Home · Search · Saved · Profile**. The kit's sample labels ("Explore", "Liked", "Following", "Popular") are not features. Do not build a Liked page or a follow system. |
+| **Navigation** | Desktop/tablet: collapsible `Sidebar` (collapsed by default). Phone: `MobileHeader` + icons-only `TabBar`. Items: **Home · Search · Notifications · Profile · Settings** + `+` Post (internal only). The kit's sample labels ("Explore", "Liked", "Following", "Popular") are not features. No Liked page, no follow system, no `/saved` route. |
+| **Sidebar state** | Collapsed on first visit. Choice saved in `localStorage` (`mdp-sidebar`). Pushes content, never overlays it. |
+| **Views** | Internal, External, and Guest are one app with one set of routes (see "Views by role"). Never fork the UI into separate apps. |
+| **Phone settings and theme** | Settings gear is in the `MobileHeader`. The optional theme toggle lives in the Settings title bar, so guests on phones follow the system theme. |
+| **Identity on screen** | No `@username`. Show name + `#PRODI`. Ask the owner before adding a username field. |
+| **Post text** | Title is required (max 100). Description is required (max 1000). Both render as plain text. No auto-linking, no markdown, no HTML. |
+| **Link-only posts** | An `app` post may have no media if it has a repo URL or a project URL. Photo, video, and paper posts always need their file. |
+| **Link previews** | No scraping and no Open Graph fetching. `LinkCard` shows only what can be read from the URL. Full GitHub info is fetched only on Post Detail. |
+| **Media limits** | Images: JPG/PNG/WebP, 5 MB each, max 4. Video: MP4/WebM, 50 MB, max 1. Paper: PDF, 10 MB, max 1. Upload to Cloudinary with `resource_type: auto`. Check that PDF delivery is allowed in the Cloudinary security settings, or papers will not open. Ask the owner if these limits should change. |
+| **Edit mode** | Type and media are locked when editing. To change media, delete and repost. Ask before building media editing. |
+| **Pin** | 1 pinned post per user, own posts only, shown on the profile Posts tab only (not on Home). |
+| **Profile banner** | Fixed `--soft` band. No upload. |
+| **Masonry** | Custom `MasonryGrid` (shortest-column placement). No masonry package. |
+| **Settings** | Tabs Profil and Akun only (see F13). |
 | **Danger/error color** | Not defined in the kit. Do not add one. Use outline button + confirmation dialog for destructive actions until the owner provides a color. |
 | **TypeScript** | **Client uses TypeScript (strict).** Server stays plain JavaScript. If the owner wants the server in TypeScript too, ask first and migrate as a separate task. |
 
@@ -426,13 +580,13 @@ If a decision here changes, the team updates this table. **Do not silently devia
 
 ## 10. Build order (follow the phases)
 
-1. **Phase 1: Foundation.** Monorepo setup, client from the **Vite React + TypeScript template** (strict mode, `src/types/`), Tailwind + shadcn/ui, **design tokens (light + dark) in `index.css`, Google Fonts, and the base kit components from §5 (Button, ActionButton, Input, Badge, UserAvatar, Navbar, TabBar, Toast)**, Express app, MongoDB connection, `/health`, error handler, Zod `validate` middleware, folder structure, `.env.example`.
-2. **Phase 2: Auth (F1).** User model, register, verify OTP, resend OTP, login, `me`, role assignment, `requireAuth` / `requireRole`, AuthContext, route guards, auth pages.
-3. **Phase 3: Posts and Catalog (F2, F4, F5).** Post model, Multer + Cloudinary, create/read/update/delete, Home feed, Post Detail, Create/Edit pages.
-4. **Phase 4: Search (F3).** Search endpoint, prodi tag chips, Search page.
-5. **Phase 5: Interactions and Saved (F6, F7).** Like, comment, share, save, Saved page, guest prompts.
-6. **Phase 6: Profile and Notifications (F8, F9).** Profile pages, notification creation and pages, unread badge.
-7. **Phase 7: Collaboration and AI (F10, F11).** Collaborators, GitHub repo info, Gemini suggestion.
+1. **Phase 1: Foundation.** Monorepo setup, client from the **Vite React + TypeScript template** (strict mode, `src/types/`), Tailwind + shadcn/ui, **design tokens (light + dark) in `index.css`, Google Fonts, and the base kit components from §5 (Button, ActionButton incl. `bare`, Input, Badge, UserAvatar, Sidebar, MobileHeader, TabBar, Toast)**, the page shell (layout rules in §5, `LeftRail`/`RightRail` as empty frames), Express app, MongoDB connection, `/health`, error handler, Zod `validate` middleware, folder structure, `.env.example`.
+2. **Phase 2: Auth (F1).** User model, register, verify OTP, resend OTP, login, `me`, role assignment, `requireAuth` / `requireRole` / `optionalAuth`, AuthContext (exposes `viewRole`), route guards, auth pages.
+3. **Phase 3: Posts and Home (F2, F4, F5).** Post model, Multer + Cloudinary, create/read/update/delete, `PostItem`, `LinkCard`, Home timeline, Composer dialog (create + edit), Post Detail.
+4. **Phase 4: Search (F3).** Search endpoint, `PostTile`, `MasonryGrid`, prodi chips, type tabs, Search page.
+5. **Phase 5: Interactions and Saved (F6, F7).** Like, comment, share, save toggle and `GET /saved`, guest prompts. (The Saved tab UI is built with Profile in Phase 6.)
+6. **Phase 6: Profile, Pin, Notifications, Settings (F8, F9, F12, F13).** `ProfileHeader`, `ProfileTabs` (Posts and Saved), pin/unpin, notification creation and page, unread badge, Settings page.
+7. **Phase 7: Collaboration and AI (F10, F11).** Collaborators and the picker, Collaboration tab, GitHub repo info, Gemini suggestion.
 8. **Phase 8: Polish and deploy.** Loading/empty/error states, responsiveness, bug fixes, optional extras, manual testing, deploy to Vercel + Railway/Render + Atlas.
 
 Do not start a later phase before the earlier one runs without errors.
@@ -441,11 +595,11 @@ Do not start a later phase before the earlier one runs without errors.
 
 ## 11. Definition of done (per feature)
 
-- [ ] Matches the acceptance criteria in §3 and the screen table in §5
+- [ ] Matches the acceptance criteria in §3 and the screen table and specs in §5
 - [ ] Permissions enforced on the **backend** (not only hidden in the UI)
 - [ ] All inputs validated with Zod
 - [ ] Loading, empty, and error states handled
-- [ ] Responsive on mobile and desktop
+- [ ] Responsive on mobile, tablet, and desktop (layout rules in §5)
 - [ ] Uses only theme tokens (no hard-coded colors) and the kit components; looks correct in **light and dark**; focus ring is visible
 - [ ] Fails gracefully when an external service (Gemini, GitHub, Cloudinary, SMTP) is unavailable
 - [ ] `npm run typecheck` passes on the client with **zero errors** and **no `any`**
@@ -455,19 +609,30 @@ Do not start a later phase before the earlier one runs without errors.
 ### Manual test checklist (Phase 8)
 - [ ] Register → receive OTP → verify → login → logout works
 - [ ] Resend OTP respects the 60s cooldown; expired OTP is rejected
-- [ ] Internal user can upload each type: app, photo, video, paper
-- [ ] External user cannot create/edit/delete a post (API returns 403)
+- [ ] Desktop sidebar is icons only on first visit, expands and collapses with the toggle, the choice survives a refresh, and the layout never breaks when it expands (rails hide and show by main-region width)
+- [ ] Phone: `MobileHeader` shows `+` (internal only), centered brand, bell and gear; the `TabBar` is icons only; guests see Masuk/Daftar and only Home and Search
+- [ ] Internal view shows the `+` Post button and composer trigger; external view and guest view do not
+- [ ] External own profile shows only the Saved tab; Settings has no prodi field for externals
+- [ ] Internal user can post each type: app, photo, video, paper
+- [ ] Internal user can post an `app` with only a GitHub link, and one with only a project/domain link (no media)
+- [ ] `app` with no media and no link is rejected; `javascript:` URLs are rejected
+- [ ] External user cannot create/edit/delete/pin a post (API returns 403) and does not see the composer
 - [ ] Guest cannot like/comment/share/save and sees a login prompt
-- [ ] Only the owner can edit or delete a post
-- [ ] Home shows all users' posts; tag chips filter correctly
-- [ ] Search by title and by tag (e.g. `#IF`), plus a no-result case
+- [ ] Only the owner can edit, delete, or pin a post
+- [ ] Home shows all users' posts as timeline rows; tag chips filter correctly
+- [ ] Search by title and by tag (e.g. `#IF`), partial match works, plus a no-result case
+- [ ] Masonry grid shows 2 / 3 / 4 columns by container width (also when the sidebar expands); "load more" does not move earlier tiles
+- [ ] Link-only and paper posts show fallback tiles in the grid
 - [ ] Like toggles; comment appears; share count increments; save toggles
-- [ ] Saved page stays in sync; empty state appears when none
+- [ ] Saved tab shows only for the profile owner, stays in sync, and shows an empty state when none
+- [ ] Pin: one pinned post shows first with the label; pinning another asks to replace; unpin works; deleting the pinned post clears it
+- [ ] Profile tabs: Posts, Saved (owner only), Collaboration; "Edit profil" opens Settings
+- [ ] Settings: edit name, bio, prodi, avatar; Akun shows email/role; Logout works
 - [ ] Notifications are created for like, comment, collaborator invite; mark read works
-- [ ] Collaborator tagging works and shows on Post Detail and profiles
+- [ ] Collaborator tagging works and shows on Post Detail and the Collaboration tab
 - [ ] GitHub repo info shows for a public repo and fails gracefully for private/missing
 - [ ] AI suggestion fills tags and description, and stays editable
-- [ ] Deleting a post removes its media, comments, and notifications
+- [ ] Deleting a post removes its media, comments, notifications, saved entries, and pin
 - [ ] Refresh the page: login persists
 - [ ] Production deployment works with env vars set
 
@@ -477,7 +642,7 @@ Do not start a later phase before the earlier one runs without errors.
 
 1. **Stay in scope.** Build only what §3 lists. When unsure whether something is in scope, assume it is **not** and ask.
 2. **No surprise dependencies, no surprise architecture changes.**
-3. **Follow the screen and route table and the UI kit.** Do not rename routes, add pages, or change flows. Do not invent new colors, fonts, or component styles.
+3. **Follow the screen and route table, the layout rules, and the UI kit.** Do not rename routes, add pages, or change flows. Do not invent new colors, fonts, or component styles.
 4. **Keep it simple.** This is a student project, so avoid over-engineering (no microservices, no heavy abstractions, no code generation).
 5. **Do not build backlog items.** No chat, no faculty features. Do not scaffold or stub them either.
 6. **Be honest about gaps.** If something can't be done within scope, say so instead of faking it.
@@ -485,3 +650,4 @@ Do not start a later phase before the earlier one runs without errors.
 8. **Report at the end of each task:** what changed, which files, how to run or verify it, and anything that needs a decision.
 9. **Never delete or overwrite** existing models, migrations, or user-facing strings in bulk without confirmation.
 10. **Ask the owner** about anything marked "ASK OWNER" or listed in §9 before building around it.
+11. **LinkedIn, X, and Instagram are style references only.** Never add a feature because one of those apps has it. If it is not in §3, ask first.
