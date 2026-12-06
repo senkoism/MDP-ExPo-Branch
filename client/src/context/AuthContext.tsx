@@ -5,13 +5,13 @@ import {
   MOCK_POSTS,
   MOCK_USERS,
 } from '../lib/mockData';
+import { derivePostType } from '../lib/postType';
 import type { Comment } from '../types/comment';
 import type { Notification } from '../types/notification';
-import type { Post, PostMedia, PostType, ProdiTag, ViewRole } from '../types/post';
+import type { Post, PostMedia, ProdiTag, ViewRole } from '../types/post';
 import type { User } from '../types/user';
 
 export interface ComposerPostInput {
-  type: PostType;
   title: string;
   description: string;
   tags: string[];
@@ -240,7 +240,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             prodi: user.prodi,
             avatarUrl: user.avatarUrl,
           },
-          type: input.type,
+          type: derivePostType({
+            media: input.media,
+            repoUrl: input.repoUrl,
+            projectUrl: input.projectUrl,
+          }),
           title: input.title,
           description: input.description,
           tags: input.tags,
@@ -276,6 +280,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               p._id === postId
                 ? {
                   ...p,
+                  type: derivePostType({
+                    media: p.media,
+                    repoUrl: input.repoUrl,
+                    projectUrl: input.projectUrl,
+                  }),
                   title: input.title,
                   description: input.description,
                   tags: input.tags,

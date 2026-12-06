@@ -15,7 +15,6 @@ export function isValidHttpUrl(value: string): boolean {
 
 export const postSchema = z
   .object({
-    type: z.enum(['app', 'photo', 'video', 'paper']),
     title: z
       .string()
       .trim()
@@ -29,7 +28,7 @@ export const postSchema = z
     tags: z
       .array(z.string().regex(tagRegex, 'Tag hanya boleh huruf kecil, angka, dan _ (maks 24 karakter)'))
       .max(LIMITS.tagsMax, `Maksimal ${LIMITS.tagsMax} tag`),
-    mediaCount: z.number().int().min(0).max(LIMITS.maxImages),
+    mediaKinds: z.array(z.enum(['image', 'video', 'raw'])).max(LIMITS.maxImages),
     repoUrl: z
       .string()
       .trim()
@@ -42,33 +41,49 @@ export const postSchema = z
       .refine((v) => !v || isValidHttpUrl(v), 'URL proyek harus diawali http:// atau https://'),
   })
   .superRefine((data, ctx) => {
-    if (data.type === 'photo' && (data.mediaCount < 1 || data.mediaCount > 4)) {
+    const hasMedia = data.mediaKinds.length > 0;
+    const hasRepo = Boolean(data.repoUrl);
+    const hasProject = Boolean(data.projectUrl);
+
+    if (!hasMedia && !hasRepo && !hasProject) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        path: ['mediaCount'],
-        message: 'Postingan Foto membutuhkan 1 hingga 4 gambar',
+        path: ['mediaKinds'],
+        message: 'Postingan membutuhkan minimal satu lampiran, URL repo GitHub, atau URL proyek',
       });
     }
-    if (data.type === 'video' && data.mediaCount !== 1) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['mediaCount'],
-        message: 'Postingan Video membutuhkan tepat 1 video',
-      });
-    }
-    if (data.type === 'paper' && data.mediaCount !== 1) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['mediaCount'],
-        message: 'Postingan Paper membutuhkan tepat 1 file PDF',
-      });
-    }
-    if (data.type === 'app' && data.mediaCount === 0 && !data.repoUrl && !data.projectUrl) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['repoUrl'],
-        message: 'Postingan App tanpa media wajib menyertakan URL repo GitHub atau URL proyek',
-      });
+
+    if (hasMedia) {
+      const uniqueKinds = new Set(data.mediaKinds);
+      if (uniqueKinds.size > 1) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['mediaKinds'],
+          message: 'Satu jenis lampiran per postingan',
+        });
+      }
+      const kind = data.mediaKinds[0];
+      if (kind === 'video' && data.mediaKinds.length !== 1) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['mediaKinds'],
+          message: 'Maksimal 1 video per postingan',
+        });
+      }
+      if (kind === 'raw' && data.mediaKinds.length !== 1) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['mediaKinds'],
+          message: 'Maksimal 1 PDF per postingan',
+        });
+      }
+      if (kind === 'image' && data.mediaKinds.length > LIMITS.maxImages) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['mediaKinds'],
+          message: `Maksimal ${LIMITS.maxImages} gambar per postingan`,
+        });
+      }
     }
   });
 

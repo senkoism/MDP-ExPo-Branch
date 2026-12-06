@@ -127,7 +127,7 @@ export const MOCK_POSTS: Post[] = [
   {
     _id: 'p4',
     author: { _id: 'u2', name: 'Dewi Sari', role: 'internal', prodi: 'TE' },
-    type: 'video',
+    type: 'app',
     title: 'Demo Prototipe Smart Hydroponic ESP32',
     description:
     'Video demonstrasi pembacaan sensor pH dan TDS secara real-time dengan kontrol pompa otomatis.',
@@ -150,6 +150,32 @@ export const MOCK_POSTS: Post[] = [
     savedByMe: true,
     createdAt: '2026-12-04T15:00:00Z',
     updatedAt: '2026-12-04T15:00:00Z',
+  },
+  {
+    _id: 'p13',
+    author: { _id: 'u2', name: 'Dewi Sari', role: 'internal', prodi: 'DKV' },
+    type: 'video',
+    title: 'Motion Graphic Profil Universitas MDP',
+    description:
+      'Video animasi pendek untuk pengenalan fasilitas laboratorium dan kegiatan mahasiswa baru.',
+    tags: ['dkv', 'video', 'animasi'],
+    media: [
+      {
+        url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+        publicId: 'demo/motion-mdp',
+        resourceType: 'video',
+        width: 1280,
+        height: 720,
+      },
+    ],
+    collaborators: [],
+    likeCount: 24,
+    commentCount: 0,
+    shareCount: 5,
+    likedByMe: false,
+    savedByMe: false,
+    createdAt: '2026-12-03T18:00:00Z',
+    updatedAt: '2026-12-03T18:00:00Z',
   },
   {
     _id: 'p5',

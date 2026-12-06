@@ -3,6 +3,7 @@ import {
   GitBranch,
   Hash,
   Link as LinkIcon,
+  Loader2,
   Paperclip,
   Sparkles,
   UserPlus,
@@ -10,29 +11,34 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { LIMITS, POST_TYPES, PRODI_TAGS, UI_STRINGS } from '../lib/constants';
+import { LIMITS, POST_TYPE_LABELS, PRODI_TAGS, UI_STRINGS } from '../lib/constants';
+import { generateDraft, type AiDraftOutput } from '../lib/mockAi';
+import { derivePostType } from '../lib/postType';
 import { formatTag } from '../lib/utils';
 import { postSchema } from '../lib/validators';
-import type { PostMedia, PostType } from '../types/post';
+import type { PostMedia } from '../types/post';
 import { LinkCard } from './LinkCard';
+import { PostTypeIcon } from './PostItem';
 import { TagChip } from './TagChip';
 import { UserAvatar } from './UserAvatar';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { Dialog } from './ui/dialog';
-import { Tabs } from './ui/tabs';
 import { useToast } from './ui/toast';
 
-function getAcceptByType(type: PostType): string {
-  switch (type) {
-    case 'app':
-    case 'photo':
-      return 'image/jpeg,image/png,image/webp';
-    case 'video':
-      return 'video/mp4,video/webm';
-    case 'paper':
-      return '.pdf,application/pdf';
+const ACCEPT_ALL_MEDIA = 'image/jpeg,image/png,image/webp,video/mp4,video/webm,.pdf,application/pdf';
+
+function detectResourceType(file: File): PostMedia['resourceType'] | null {
+  if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+    return 'raw';
   }
+  if (file.type.startsWith('video/')) {
+    return 'video';
+  }
+  if (file.type.startsWith('image/')) {
+    return 'image';
+  }
+  return null;
 }
 
 export function ComposerDialog() {
@@ -85,7 +91,6 @@ function ComposerDialogInner({
   const isEditMode = Boolean(editingPost);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [type, setType] = useState<PostType>(editingPost?.type ?? 'app');
   const [title, setTitle] = useState(editingPost?.title ?? '');
   const [description, setDescription] = useState(editingPost?.description ?? '');
   const [media, setMedia] = useState<PostMedia[]>(editingPost?.media ?? []);
@@ -103,8 +108,23 @@ function ComposerDialogInner({
   const [showTags, setShowTags] = useState((editingPost?.tags.length ?? 0) > 0);
   const [showCollab, setShowCollab] = useState((editingPost?.collaborators.length ?? 0) > 0);
 
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiContext, setAiContext] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState('');
+  const [pendingDraft, setPendingDraft] = useState<AiDraftOutput | null>(null);
+
+  const [attachmentHint, setAttachmentHint] = useState('');
   const [discardOpen, setDiscardOpen] = useState(false);
   const [error, setError] = useState('');
+
+  const hasAttachmentOrLink =
+    media.length > 0 || Boolean(repoUrl.trim()) || Boolean(projectUrl.trim());
+  const derivedType = derivePostType({
+    media,
+    repoUrl: repoUrl.trim() || undefined,
+    projectUrl: projectUrl.trim() || undefined,
+  });
 
   const isDirty =
     title !== (editingPost?.title ?? '') ||
@@ -143,21 +163,56 @@ function ComposerDialogInner({
 
   const handleFilesSelected = (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
     if (files.length === 0) return;
 
-    const maxAllowed = type === 'video' || type === 'paper' ? 1 : LIMITS.maxImages;
-    const nextMedia: PostMedia[] = files.slice(0, maxAllowed).map((file, idx) => ({
+    setAttachmentHint('');
+    const detected = files.map(detectResourceType);
+    if (detected.some((k) => k === null)) {
+      setAttachmentHint(UI_STRINGS.composer.attachmentOneKindHint);
+      return;
+    }
+
+    const firstNewKind = detected[0] as PostMedia['resourceType'];
+    if (detected.some((k) => k !== firstNewKind)) {
+      setAttachmentHint(UI_STRINGS.composer.attachmentOneKindHint);
+      return;
+    }
+
+    if (media.length > 0 && media[0].resourceType !== firstNewKind) {
+      setAttachmentHint(UI_STRINGS.composer.attachmentOneKindHint);
+      return;
+    }
+
+    if (firstNewKind === 'video' || firstNewKind === 'raw') {
+      if (media.length > 0 || files.length > 1) {
+        setAttachmentHint(UI_STRINGS.composer.attachmentOneKindHint);
+        return;
+      }
+      const file = files[0];
+      setMedia([
+        {
+          url: URL.createObjectURL(file),
+          publicId: `mock-${Date.now()}`,
+          resourceType: firstNewKind,
+        },
+      ]);
+      return;
+    }
+
+    // Images: up to 4
+    const remainingSlots = LIMITS.maxImages - media.length;
+    if (remainingSlots <= 0) {
+      setAttachmentHint(`Maksimal ${LIMITS.maxImages} gambar per postingan`);
+      return;
+    }
+
+    const added: PostMedia[] = files.slice(0, remainingSlots).map((file, idx) => ({
       url: URL.createObjectURL(file),
       publicId: `mock-${Date.now()}-${idx}`,
-      resourceType: type === 'video' ? 'video' : type === 'paper' ? 'raw' : 'image',
+      resourceType: 'image',
     }));
-
-    if (type === 'video' || type === 'paper') {
-      setMedia(nextMedia);
-    } else {
-      setMedia((prev) => [...prev, ...nextMedia].slice(0, LIMITS.maxImages));
-    }
-    e.target.value = '';
+    setMedia((prev) => [...prev, ...added]);
   };
 
   const addTag = (raw: string) => {
@@ -183,24 +238,48 @@ function ComposerDialogInner({
       u.name.toLowerCase().includes(collabQuery.trim().toLowerCase())
   );
 
-  const handleAiSuggest = () => {
-    if (!description.trim()) {
-      setDescription(
-        `Proyek ${type} "${title.trim() || 'Karya MDP'}" yang dirancang untuk mempermudah aktivitas mahasiswa Universitas MDP.`
-      );
+  const applyDraft = (draft: AiDraftOutput) => {
+    setTitle(draft.title);
+    setDescription(draft.description);
+    setTags(draft.tags);
+    if (draft.tags.length > 0) setShowTags(true);
+  };
+
+  const handleGenerateDraft = async () => {
+    const trimmed = aiContext.trim();
+    if (trimmed.length < 10 || trimmed.length > 500) {
+      setAiError(UI_STRINGS.composer.aiContextLengthError);
+      return;
     }
-    const merged = Array.from(new Set([...tags, type, 'mdp'])).slice(0, LIMITS.tagsMax);
-    setTags(merged);
-    setShowTags(true);
-    showToast(UI_STRINGS.composer.aiSuccess);
+
+    setAiError('');
+    setAiLoading(true);
+    try {
+      const draft = await generateDraft({
+        context: trimmed,
+        title: title.trim() || undefined,
+        description: description.trim() || undefined,
+      });
+
+      const hasExistingContent =
+        Boolean(title.trim()) || Boolean(description.trim()) || tags.length > 0;
+      if (hasExistingContent) {
+        setPendingDraft(draft);
+      } else {
+        applyDraft(draft);
+      }
+    } catch {
+      showToast(UI_STRINGS.composer.aiFailed);
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   const validation = postSchema.safeParse({
-    type,
     title,
     description,
     tags,
-    mediaCount: media.length,
+    mediaKinds: media.map((m) => m.resourceType),
     repoUrl: repoUrl.trim() || undefined,
     projectUrl: projectUrl.trim() || undefined,
   });
@@ -214,7 +293,6 @@ function ComposerDialogInner({
     }
 
     const payload = {
-      type,
       title: title.trim(),
       description: description.trim(),
       tags,
@@ -270,18 +348,7 @@ function ComposerDialogInner({
             <UserAvatar name={user.name} avatarUrl={user.avatarUrl} size="md" />
 
             <div className="min-w-0 flex-1 space-y-2.5">
-              {!isEditMode && (
-                <Tabs
-                  options={POST_TYPES}
-                  value={type}
-                  onChange={(next) => {
-                    setType(next);
-                    setMedia([]);
-                  }}
-                  ariaLabel="Jenis postingan"
-                />
-              )}
-
+              {/* 1. Title */}
               <input
                 type="text"
                 maxLength={LIMITS.titleMax}
@@ -292,6 +359,7 @@ function ComposerDialogInner({
                 className="w-full border-0 bg-transparent py-1 font-heading text-[20px] font-bold text-[var(--text)] placeholder:text-[var(--muted)] focus:outline-none"
               />
 
+              {/* 2. Description */}
               <textarea
                 maxLength={LIMITS.descriptionMax}
                 placeholder={UI_STRINGS.composer.descPlaceholder}
@@ -301,7 +369,47 @@ function ComposerDialogInner({
                 className="min-h-[96px] w-full resize-none border-0 bg-transparent text-[16px] text-[var(--text)] placeholder:text-[var(--muted)] focus:outline-none"
               />
 
-              {/* Attachment previews */}
+              {/* 3. AI draft panel */}
+              {aiOpen && (
+                <div className="space-y-2 rounded-[12px] border border-[var(--line)] bg-[var(--bg)] p-3">
+                  <textarea
+                    maxLength={500}
+                    placeholder={UI_STRINGS.composer.aiContextPlaceholder}
+                    aria-label={UI_STRINGS.composer.aiContextPlaceholder}
+                    value={aiContext}
+                    onChange={(e) => setAiContext(e.target.value)}
+                    className="min-h-[72px] w-full resize-none rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-2.5 text-[14px] text-[var(--text)] placeholder:text-[var(--muted)]"
+                  />
+                  {aiError && (
+                    <p role="alert" className="text-[13px] text-[var(--text)]">
+                      {aiError}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[13px] text-[var(--muted)]">
+                      {UI_STRINGS.composer.aiNote}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={aiLoading}
+                      onClick={handleGenerateDraft}
+                    >
+                      {aiLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                      <span>{UI_STRINGS.composer.aiGenerateBtn}</span>
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {/* 4. Attachment previews */}
+              {attachmentHint && (
+                <p role="status" className="text-[13px] font-medium text-[var(--muted)]">
+                  {attachmentHint}
+                </p>
+              )}
+
               {media.length > 0 && (
                 <div className="grid grid-cols-2 gap-2">
                   {media.map((m, idx) => (
@@ -323,7 +431,10 @@ function ComposerDialogInner({
                         <button
                           type="button"
                           aria-label="Hapus lampiran"
-                          onClick={() => setMedia((prev) => prev.filter((_, i) => i !== idx))}
+                          onClick={() => {
+                            setMedia((prev) => prev.filter((_, i) => i !== idx));
+                            setAttachmentHint('');
+                          }}
                           className="absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full bg-[var(--text)] text-[var(--bg)] cursor-pointer"
                         >
                           <X className="h-4 w-4" />
@@ -334,7 +445,7 @@ function ComposerDialogInner({
                 </div>
               )}
 
-              {/* Optional toggled inputs */}
+              {/* 5. Optional toggled inputs */}
               {showRepo && (
                 <div className="space-y-1.5">
                   <input
@@ -447,6 +558,21 @@ function ComposerDialogInner({
                 </div>
               )}
 
+              {/* 6. Read-only derived type badge */}
+              {hasAttachmentOrLink && (
+                <div className="pt-1">
+                  <Badge variant="alt" icon={<PostTypeIcon type={derivedType} />}>
+                    {POST_TYPE_LABELS[derivedType]}
+                  </Badge>
+                </div>
+              )}
+
+              {!error && isDirty && !validation.success && (
+                <p className="text-[13px] text-[var(--muted)]">
+                  {validation.error.issues[0]?.message}
+                </p>
+              )}
+
               {error && (
                 <p role="alert" className="text-[14px] font-medium text-[var(--text)]">
                   {error}
@@ -459,13 +585,13 @@ function ComposerDialogInner({
           <input
             ref={fileInputRef}
             type="file"
-            multiple={type === 'app' || type === 'photo'}
-            accept={getAcceptByType(type)}
+            multiple
+            accept={ACCEPT_ALL_MEDIA}
             onChange={handleFilesSelected}
             className="hidden"
           />
 
-          {/* Toolbar row */}
+          {/* Toolbar row (all options always available; paperclip disabled in edit mode where media is locked) */}
           <div className="flex items-center gap-0.5 border-t border-[var(--line)] px-4 py-2.5">
             {!isEditMode && (
               <Button
@@ -524,7 +650,8 @@ function ComposerDialogInner({
               variant="ghost"
               size="iconSm"
               aria-label={UI_STRINGS.composer.aiAria}
-              onClick={handleAiSuggest}
+              aria-pressed={aiOpen}
+              onClick={() => setAiOpen((prev) => !prev)}
               className="text-[var(--hi)]"
             >
               <Sparkles className="h-5 w-5" />
@@ -534,13 +661,40 @@ function ComposerDialogInner({
               {description.length}/{LIMITS.descriptionMax}
             </span>
 
-            <Button type="submit" variant="primary" size="sm">
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              disabled={!validation.success}
+            >
               {isEditMode ? UI_STRINGS.composer.saveEdit : UI_STRINGS.composer.submit}
             </Button>
           </div>
         </form>
       </div>
 
+      {/* Confirm overwrite AI draft */}
+      <Dialog
+        open={pendingDraft !== null}
+        onClose={() => setPendingDraft(null)}
+        title={UI_STRINGS.composer.aiOverwriteTitle}
+        description={UI_STRINGS.composer.aiOverwriteDesc}
+      >
+        <Button variant="outline" onClick={() => setPendingDraft(null)}>
+          {UI_STRINGS.post.cancel}
+        </Button>
+        <Button
+          variant="primary"
+          onClick={() => {
+            if (pendingDraft) applyDraft(pendingDraft);
+            setPendingDraft(null);
+          }}
+        >
+          {UI_STRINGS.composer.aiOverwriteConfirm}
+        </Button>
+      </Dialog>
+
+      {/* Confirm discard */}
       <Dialog
         open={discardOpen}
         onClose={() => setDiscardOpen(false)}
@@ -563,4 +717,3 @@ function ComposerDialogInner({
     </>
   );
 }
-

@@ -33,7 +33,7 @@ Scale: small student project. **Prefer simple, readable code over clever or scal
 | Validation | **Zod** (backend for every request) |
 | File upload | **Multer** → **Cloudinary** (photo, video, paper PDF) |
 | Database | **MongoDB + Mongoose** (MongoDB Atlas) |
-| 3rd-party APIs | **Gemini API** (AI tag/description suggestion), **Nodemailer/SMTP** (OTP and notifications), **GitHub API** (repo info on Post Detail; repo must be public) |
+| 3rd-party APIs | **Gemini API** (AI post drafting), **Nodemailer/SMTP** (OTP and notifications), **GitHub API** (repo info on Post Detail; repo must be public) |
 | Deployment | **Vercel** (frontend), **Railway/Render** (backend), **MongoDB Atlas** (DB) |
 
 **Do not swap or add major technology.** No Next.js, Redux, Prisma, PostgreSQL, Firebase, Supabase, Socket.io, or GraphQL unless approved. The **client is TypeScript**; the **server stays JavaScript** (see §9).
@@ -55,13 +55,13 @@ Scale: small student project. **Prefer simple, readable code over clever or scal
 | F1 | **Auth** | Register, verify OTP (email), **resend OTP** (60s cooldown), login, logout. Passwords hashed with bcrypt. JWT for sessions. Only verified users can log in. |
 | F2 | **Home (timeline)** | X-style timeline of **all posts uploaded by users**, newest first, loaded with a "load more" button. Each post is a `PostItem` row. Internal users see a composer trigger at the top. Has prodi tag filter chips. Pinned posts get no special treatment on Home. |
 | F3 | **Search (Explore)** | Instagram Explore style: centered search pill, type tabs, prodi chips, and a **masonry grid** of `PostTile`s showing other users' projects, photos, videos, and papers. Search by **tags and title** only, case-insensitive, partial match. An empty query shows the explore feed (all posts, newest first). Shows result count when a query or filter is active, and an empty-result state. Can combine with prodi tag chips. |
-| F4 | **Create / edit / delete post** | **Internal users only.** Done in the **Composer dialog** (§5), opened with the **`+` Post button**. No separate route. Post types: `app`, `photo`, `video`, `paper`. Fields: title, description (the post text), tags, optional GitHub repo URL, optional project/domain URL, optional media, optional collaborators. **Media rules:** `photo` = 1 to 4 images, `video` = 1 video, `paper` = 1 PDF, `app` = 0 to 4 images. An `app` post with no media must have a repo URL or a project URL (a link-only post is valid). Files upload to Cloudinary. Only the owner can edit or delete. In edit mode the type and media are locked (§9). |
+| F4 | **Create / edit / delete post** | **Internal users only.** Done in the **Composer dialog** (§5), opened with the **`+` Post button**. No separate route. **The student does not pick a post type.** The type (`app`, `photo`, `video`, `paper`) is **derived automatically** (see `derivePostType` in §6). Fields: title, description (the post text), tags, optional GitHub repo URL, optional project/domain URL, optional media, optional collaborators. **A post needs a title, a description, and at least one of: media, repo URL, project URL** (a link-only post is valid). **Media rules:** one kind per post: 1 to 4 images, or 1 video, or 1 PDF. Files upload to Cloudinary. Only the owner can edit or delete. In edit mode the media is locked and the type is re-derived (§9). |
 | F5 | **Post Detail** | X-style thread view: expanded post, media, title, description, tags, author, collaborators, GitHub repo info (if public), project link, like/comment/share/save actions, comment box, and comments list. |
 | F6 | **Interactions** | **Like (toggle), comment, share (count).** Requires login. External users must register first. Guests get a login/register prompt. |
 | F7 | **Saved** | Toggle save on any post. Saved posts are listed in the **Saved tab of the user's own profile**. That tab is **private** (only the owner sees it). Empty state required. |
 | F8 | **Profile** | Public profile `/profile/:id`. LinkedIn-style header (banner, overlapping avatar, name, headline, prodi, joined date, counts, bio). Tabs: **Posts** (X-style rows, pinned post first), **Saved** (owner only), **Collaboration** (posts where this user is tagged as a collaborator). Owner sees an "Edit profil" button that opens Settings. Which tabs show depends on the role (see "Views by role"). |
 | F9 | **Notifications** | Created on like, comment, and collaborator invite. List, mark one as read, mark all as read, unread badge. |
-| F10 | **AI suggestion (Gemini)** | Internal users can click "Suggest with AI" in the Composer to get suggested tags and description. User can edit the result. Fails gracefully if Gemini is down. |
+| F10 | **AI draft (Gemini)** | Internal users click the AI button in the Composer, describe their project in a few sentences (the context), and the AI writes a **draft** (title, description, tags) into the form. The student reviews and edits it and **posts it themselves**. The AI never posts, saves, or edits a post by itself, and never attaches files or links. Fails gracefully if Gemini is down. |
 | F11 | **Collaboration** | Owner can tag **internal** users as collaborators on a post (picker searches internal users). Collaborators appear on Post Detail and in the **Collaboration tab** of their profile, and receive a notification. Plus GitHub repo info on Post Detail (see F5). |
 | F12 | **Pin a post** | An owner can pin **exactly 1** of their own posts to their profile. The pinned post shows first in the Posts tab with a "Disematkan" label. Pinning another post asks for confirmation and replaces the old pin. Owner can unpin. Deleting the pinned post clears the pin. |
 | F13 | **Settings** | `/settings` (logged-in users) with two tabs: **Profil** (edit name, bio, prodi, avatar) and **Akun** (email and role shown read-only, Logout button). Nothing else. |
@@ -80,7 +80,8 @@ Posts are categorized per prodi using these tags. Free hashtags are allowed too,
 - **Custom profile banner upload** (the banner is a fixed token-colored band)
 - **Separate apps, routes, or layouts per role.** One app; the UI adapts to Internal / External / Guest.
 - **More Settings options:** change password, delete account, notification preferences, privacy options
-- Post types other than `app`, `photo`, `video`, `paper`
+- Post types other than `app`, `photo`, `video`, `paper`, and any user-chosen post type (the type is derived)
+- **AI that posts, saves, or edits a post by itself** (the AI only fills a draft in the form)
 - Prodi tags other than the six listed above
 - Any backend other than Express, any database other than MongoDB
 - Admin panel, CMS, moderation tools
@@ -105,7 +106,7 @@ Posts are categorized per prodi using these tags. Free hashtags are allowed too,
 |---|---|---|
 | **Guest** | Not logged in | View Home, Search, Post Detail, Profile (Posts and Collaboration tabs) |
 | **External** | Registered, email domain **not** in `INTERNAL_EMAIL_DOMAINS` | Guest + like, comment, share, save, notifications, Settings (edit own profile) |
-| **Internal** | Registered, email domain **is** in `INTERNAL_EMAIL_DOMAINS` | External + create, edit, delete, pin **own** posts, AI suggestion, be tagged as collaborator |
+| **Internal** | Registered, email domain **is** in `INTERNAL_EMAIL_DOMAINS` | External + create, edit, delete, pin **own** posts, AI draft, be tagged as collaborator |
 
 **Rules**
 - Enforce permissions on the **backend**. Frontend checks are only for UX.
@@ -180,7 +181,7 @@ One app, one set of routes. The UI adapts to a `viewRole` (`internal` | `externa
 | Home composer trigger | ✅ | ❌ | ❌ |
 | Like, comment, share, save | ✅ | ✅ | ❌ (login/register prompt) |
 | Post `ellipsis` menu (Edit, Pin, Delete) | owner only | ❌ (owns no posts) | ❌ |
-| Composer: AI suggest, collaborator picker | ✅ | ❌ | ❌ |
+| Composer: AI draft, collaborator picker | ✅ | ❌ | ❌ |
 | Can be tagged as collaborator, can pin | ✅ | ❌ | ❌ |
 | Notifications (bell) | ✅ | ✅ | ❌ |
 | Sidebar items | Post, Home, Search, Notifications, Profile, Settings | Home, Search, Notifications, Profile, Settings | Home, Search, Masuk, Daftar |
@@ -313,7 +314,7 @@ Use **Lucide** (`lucide-react`), `20px`, stroke width `2`. Icons used in the kit
 | **ActionButton** (like, save, comment, share) | `components/ActionButton.tsx` | Pill, height 40px, `1.5px` border `--line`, surface background, font 600 14px. Toggle buttons use `aria-pressed`. Pressed state: border and text `--hi`, background `--soft`, icon filled. Variant `solid` (like): pressed background `--hi` with `--on-hi` text. Variant **`bare`** (derived, used in `PostItem` and Post Detail action rows, X style): no border, no background, `--muted` icon and count, hover `--soft`, pressed = icon and count `--hi` with filled icon. Shows a count when given. Runs the `pop` animation on toggle. |
 | **Input** / **SearchInput** | `components/ui/input.tsx` | Height 46px, radius 12px, `1.5px` border `--line`, surface background, leading Lucide icon, label above (14px, 500). Focus: border `--ring` plus `0 0 0 3px` ring at 25% opacity. `SearchInput` is the same with pill radius. |
 | **Switch** | `components/ui/switch.tsx` | Track 48x28, knob 22px. On state uses `--hi`. Visible focus ring. |
-| **Tabs** | `components/ui/tabs.tsx` | Pill group on `--soft` background, 4px padding. Tab height 36px, 14px 600. Selected tab: surface background, `--text`, shadow. Use `role="tablist"` / `role="tab"` / `aria-selected`. Use for the type filter on Search (All, App, Photo, Video, Paper), the type picker in the Composer, and the Settings tabs. **Not** used for profile tabs (see `ProfileTabs`). |
+| **Tabs** | `components/ui/tabs.tsx` | Pill group on `--soft` background, 4px padding. Tab height 36px, 14px 600. Selected tab: surface background, `--text`, shadow. Use `role="tablist"` / `role="tab"` / `aria-selected`. Use for the type filter on Search (All, App, Photo, Video, Paper) and the Settings tabs. **Not** used for profile tabs (see `ProfileTabs`). |
 | **Badge** | `components/ui/badge.tsx` | Pill, height 26px, 13px 600. Variants: `hi`, `alt`, `soft` (soft has a `--line` border). Optional 14px icon. Use `alt` for post type on the card media, `soft` for tags. |
 | **TagChip** (derived) | `components/TagChip.tsx` | Selectable prodi/hashtag chip. Off: `Badge soft`. On: `Badge hi`. Used for the prodi filter on Home and Search. |
 | **UserAvatar** | `components/UserAvatar.tsx` | Circle, `--alt` background, `--on-alt` initials in Bricolage Grotesque 700. Shows the avatar image when `avatarUrl` exists. Sizes: `sm` 32px, `md` 44px (default, timeline), `lg` 56px (mini-profile card), `xl` 96px phone / 120px ≥720px (profile header). Optional status dot. |
@@ -359,16 +360,21 @@ Use **Lucide** (`lucide-react`), `20px`, stroke width `2`. Icons used in the kit
 Modeled on the X composer. shadcn `Dialog`, full-screen on phones.
 - **Top row:** `x` ghost icon button (close) on the left. Closing with unsaved input asks for confirmation. **No drafts.**
 - **Body:** `UserAvatar` on the left; on the right, in order:
-  1. Type `Tabs sm`: **App · Foto · Video · Paper** (default `App`; locked in edit mode).
-  2. `Input` "Judul" (max 100).
-  3. Auto-growing textarea "Bagikan proyekmu…" = description (max 1000).
+  1. `Input` "Judul" (max 100).
+  2. Auto-growing textarea "Bagikan proyekmu…" = description (max 1000).
+  3. **AI draft panel** (only while open, see "AI draft" below).
   4. Attachment previews with an `x` remove button (when files are chosen).
   5. Optional inputs that appear when their toolbar icon is toggled: repo URL, project URL, tags, collaborators.
-- **Toolbar row** (ghost icon buttons, 20px, icon color `--hi`, all with `aria-label`): `paperclip` attach (accepts only what the selected type allows), `git-branch` repo URL, `link` project URL, `hash` tags, `user-plus` collaborators, `sparkles` "Suggest with AI" (F10). On the right: character counter (muted 14px) and **`Button primary` "Posting"** (the only primary button in the dialog).
+  6. A read-only **derived type badge** (`Badge alt` with the type icon and label, e.g. "App"), shown once the post has an attachment or a link, so the student sees how it will appear. It is not clickable.
+
+  **There are no type tabs.** The student never picks a type, and no toolbar option is hidden or disabled because of a type.
+- **Toolbar row** (ghost icon buttons, 20px, icon color `--hi`, all with `aria-label`): `paperclip` attach (accepts images, one video, or one PDF), `git-branch` repo URL, `link` project URL, `hash` tags, `user-plus` collaborators, `sparkles` "Buat draf dengan AI" (F10). All of them are always available. On the right: character counter (muted 14px) and **`Button primary` "Posting"** (the only primary button in the dialog).
+- **Attachments:** one kind per post (up to 4 images, or 1 video, or 1 PDF). Once one kind is attached, choosing another kind is blocked with the hint "Satu jenis lampiran per postingan" until the attachments are removed.
 - **Tags:** up to 5. Prodi chips from the fixed list plus free hashtags (`a-z`, `0-9`, `_`, max 24 chars), stored lowercase without `#`.
 - **Collaborators:** search box using `GET /users/search?q=` (internal users only), selected users shown as removable chips.
+- **AI draft (F10):** the `sparkles` button toggles a small panel under the text: a textarea "Ceritakan proyekmu singkat…" (the context, 10 to 500 chars) and a `Button outline sm` "Buat draf". While loading the button is disabled and shows a spinner (no double requests). On success the draft fills **title, description, and tags**. If any of them already has content, ask first in a confirmation dialog ("Timpa isi yang ada?"). Show a muted note "Draf AI. Periksa dulu sebelum posting." The draft is only form state: **nothing is saved or posted**, and the student presses "Posting" themselves. If Gemini fails, show a Toast "AI sedang tidak tersedia" and leave the form untouched. The AI reads only the typed context (and the current title and description), never links or files.
 - **Validation** mirrors the backend Zod rules (F4 media rules, URL rules in §6). Submit is disabled while invalid or uploading. Show upload progress. On success: close, Toast "Postingan dibagikan", refresh Home.
-- **Edit mode:** same dialog, prefilled. Type and media are locked (cannot be changed). Newly added collaborators get a notification.
+- **Edit mode:** same dialog, prefilled. The media is locked (cannot be changed). The type is re-derived if the links change. Newly added collaborators get a notification.
 
 #### Profile (`/profile/:id`)
 - `ProfileHeader`, then `ProfileTabs` (tabs by role, see "Views by role"; if no tab is visible, show an `EmptyState`).
@@ -401,7 +407,7 @@ Modeled on the X composer. shadcn `Dialog`, full-screen on phones.
 | Model | Fields |
 |---|---|
 | `User` | `name` (max 60), `email` (unique), `passwordHash`, `role` (`internal` \| `external`), `prodi` (one of SI, TE, DKV, IF, MJ, AK; optional), `avatarUrl`, `bio` (max 200), `isVerified`, `otp` (`codeHash`, `expiresAt`, `lastSentAt`), `savedPosts` ([Post]), `pinnedPost` (Post, optional, max 1), timestamps |
-| `Post` | `author` (User), `type` (`app` \| `photo` \| `video` \| `paper`), `title` (max 100), `description` (max 1000), `tags` ([String], lowercase, no `#`, max 5), `media` ([{ `url`, `publicId`, `resourceType`, `width`?, `height`? }], 0 to 4 items), `repoUrl` (optional, public GitHub only), `projectUrl` (optional), `collaborators` ([User]), `likes` ([User]), `shareCount`, `commentCount`, timestamps |
+| `Post` | `author` (User), `type` (derived, never sent by the client: `app` \| `photo` \| `video` \| `paper`), `title` (max 100), `description` (max 1000), `tags` ([String], lowercase, no `#`, max 5), `media` ([{ `url`, `publicId`, `resourceType`, `width`?, `height`? }], 0 to 4 items), `repoUrl` (optional, public GitHub only), `projectUrl` (optional), `collaborators` ([User]), `likes` ([User]), `shareCount`, `commentCount`, timestamps |
 | `Comment` | `post` (Post), `author` (User), `text`, timestamps |
 | `Notification` | `recipient` (User), `actor` (User), `type` (`like` \| `comment` \| `collab_invite`), `post` (Post), `isRead`, timestamps |
 
@@ -411,7 +417,8 @@ Modeled on the X composer. shadcn `Dialog`, full-screen on phones.
 - Never return `passwordHash` or `otp` from the API.
 - Tags are stored lowercase without `#` and displayed with `#`.
 - **Post validation (Zod):**
-  - `photo` needs 1 to 4 images. `video` needs exactly 1 video. `paper` needs exactly 1 PDF. `app` allows 0 to 4 images and, with no media, **needs `repoUrl` or `projectUrl`**.
+  - **Media:** one kind per post: 1 to 4 images, or exactly 1 video, or exactly 1 PDF, or none. A post needs **at least one of** media, `repoUrl`, `projectUrl`.
+  - **`type` is never accepted from the client.** The server derives it on every create and edit with `derivePostType` (a small shared helper, mirrored on the client for the composer badge), in this order: 1. a PDF → `paper`; 2. else a `repoUrl` or `projectUrl` → `app`; 3. else a video → `video`; 4. else images → `photo`.
   - `repoUrl` must match `https://github.com/<owner>/<repo>`.
   - `projectUrl` must be a valid `http` or `https` URL. **Reject every other protocol** (e.g. `javascript:`).
   - `collaborators` must be internal users and cannot include the author.
@@ -429,7 +436,7 @@ Base path `/api`. Response shape: `{ success, data?, message? }`. All errors go 
 | Auth | `POST /auth/register`, `/auth/verify-otp`, `/auth/resend-otp`, `/auth/login` | public |
 | Auth | `GET /auth/me` | auth |
 | Posts | `GET /posts`, `GET /posts/search?q=&tags=&type=`, `GET /posts/:id`, `GET /posts/:id/repo` | public |
-| Posts | `POST /posts` (multipart), `POST /posts/ai-suggest` | internal |
+| Posts | `POST /posts` (multipart), `POST /posts/ai-draft` | internal |
 | Posts | `PATCH /posts/:id`, `DELETE /posts/:id` | owner |
 | Posts | `POST /posts/:id/pin`, `DELETE /posts/:id/pin` | owner |
 | Interactions | `POST /posts/:id/like`, `/posts/:id/comments`, `/posts/:id/share`, `/posts/:id/save` | auth |
@@ -442,6 +449,8 @@ Base path `/api`. Response shape: `{ success, data?, message? }`. All errors go 
 | Users | `PATCH /users/me` (multipart, for avatar) | auth |
 | Notifications | `GET /notifications`, `PATCH /notifications/:id/read`, `PATCH /notifications/read-all` | auth |
 | Health | `GET /health` | public |
+
+**`POST /posts/ai-draft`:** body `{ context, title?, description? }` (`context` 10 to 500 chars). Returns `{ title, description, tags }` as a **draft only**; it never creates or changes a post. The server builds the Gemini prompt with fixed instructions (write in Indonesian, plain text, no markdown), treats `context` as data, asks for JSON, and **validates and trims the reply with Zod** (title max 100, description max 1000, up to 5 tags in the allowed format). On Gemini failure or invalid output, return a clean error.
 
 **Route order:** declare `/posts/search` before `/posts/:id`, and `/users/search` before `/users/:id`.
 
@@ -481,7 +490,7 @@ mdp-expo/
 │       ├── app.js
 │       └── server.js
 ├── design/
-│   └── MDP_ExPo_UI_Kit.html       # visual reference for colors and components (do not ship)
+│   └── MDP_ExPo_UI_Kit_v2.html    # visual reference for colors and components (do not ship)
 └── mdp-expo.md                    # this file
 ```
 
@@ -563,10 +572,11 @@ npm run preview                # preview production build
 | **Phone settings and theme** | Settings gear is in the `MobileHeader`. The optional theme toggle lives in the Settings title bar, so guests on phones follow the system theme. |
 | **Identity on screen** | No `@username`. Show name + `#PRODI`. Ask the owner before adding a username field. |
 | **Post text** | Title is required (max 100). Description is required (max 1000). Both render as plain text. No auto-linking, no markdown, no HTML. |
-| **Link-only posts** | An `app` post may have no media if it has a repo URL or a project URL. Photo, video, and paper posts always need their file. |
+| **Post type** | Derived, never chosen by the student (`derivePostType`, §6). A post needs a title, a description, and at least one of media, repo URL, project URL. |
+| **AI draft** | The AI only drafts title, description, and tags from the context the student types. The student always posts. No auto-post, no reading of links or files, no README fetching. |
 | **Link previews** | No scraping and no Open Graph fetching. `LinkCard` shows only what can be read from the URL. Full GitHub info is fetched only on Post Detail. |
 | **Media limits** | Images: JPG/PNG/WebP, 5 MB each, max 4. Video: MP4/WebM, 50 MB, max 1. Paper: PDF, 10 MB, max 1. Upload to Cloudinary with `resource_type: auto`. Check that PDF delivery is allowed in the Cloudinary security settings, or papers will not open. Ask the owner if these limits should change. |
-| **Edit mode** | Type and media are locked when editing. To change media, delete and repost. Ask before building media editing. |
+| **Edit mode** | Media is locked when editing; the type is re-derived if the links change. To change media, delete and repost. Ask before building media editing. |
 | **Pin** | 1 pinned post per user, own posts only, shown on the profile Posts tab only (not on Home). |
 | **Profile banner** | Fixed `--soft` band. No upload. |
 | **Masonry** | Custom `MasonryGrid` (shortest-column placement). No masonry package. |
@@ -586,7 +596,7 @@ If a decision here changes, the team updates this table. **Do not silently devia
 4. **Phase 4: Search (F3).** Search endpoint, `PostTile`, `MasonryGrid`, prodi chips, type tabs, Search page.
 5. **Phase 5: Interactions and Saved (F6, F7).** Like, comment, share, save toggle and `GET /saved`, guest prompts. (The Saved tab UI is built with Profile in Phase 6.)
 6. **Phase 6: Profile, Pin, Notifications, Settings (F8, F9, F12, F13).** `ProfileHeader`, `ProfileTabs` (Posts and Saved), pin/unpin, notification creation and page, unread badge, Settings page.
-7. **Phase 7: Collaboration and AI (F10, F11).** Collaborators and the picker, Collaboration tab, GitHub repo info, Gemini suggestion.
+7. **Phase 7: Collaboration and AI (F10, F11).** Collaborators and the picker, Collaboration tab, GitHub repo info, Gemini draft (`POST /posts/ai-draft`).
 8. **Phase 8: Polish and deploy.** Loading/empty/error states, responsiveness, bug fixes, optional extras, manual testing, deploy to Vercel + Railway/Render + Atlas.
 
 Do not start a later phase before the earlier one runs without errors.
@@ -613,9 +623,9 @@ Do not start a later phase before the earlier one runs without errors.
 - [ ] Phone: `MobileHeader` shows `+` (internal only), centered brand, bell and gear; the `TabBar` is icons only; guests see Masuk/Daftar and only Home and Search
 - [ ] Internal view shows the `+` Post button and composer trigger; external view and guest view do not
 - [ ] External own profile shows only the Saved tab; Settings has no prodi field for externals
-- [ ] Internal user can post each type: app, photo, video, paper
+- [ ] The composer has no type tabs. The type is derived: a PDF → paper, any link → app (even with screenshots), a lone video → video, lone images → photo. Attachments are one kind per post
 - [ ] Internal user can post an `app` with only a GitHub link, and one with only a project/domain link (no media)
-- [ ] `app` with no media and no link is rejected; `javascript:` URLs are rejected
+- [ ] A post with no media and no link is rejected; `javascript:` URLs are rejected
 - [ ] External user cannot create/edit/delete/pin a post (API returns 403) and does not see the composer
 - [ ] Guest cannot like/comment/share/save and sees a login prompt
 - [ ] Only the owner can edit, delete, or pin a post
@@ -631,7 +641,7 @@ Do not start a later phase before the earlier one runs without errors.
 - [ ] Notifications are created for like, comment, collaborator invite; mark read works
 - [ ] Collaborator tagging works and shows on Post Detail and the Collaboration tab
 - [ ] GitHub repo info shows for a public repo and fails gracefully for private/missing
-- [ ] AI suggestion fills tags and description, and stays editable
+- [ ] AI draft: a short context fills title, description, and tags; asking before overwriting works; the student can edit it and must press Posting; a Gemini failure leaves the form untouched; the AI never posts
 - [ ] Deleting a post removes its media, comments, notifications, saved entries, and pin
 - [ ] Refresh the page: login persists
 - [ ] Production deployment works with env vars set

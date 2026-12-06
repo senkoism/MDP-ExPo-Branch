@@ -1,167 +1,1282 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MDP ExPo UI Kit v2</title><link rel="icon" href="data:,">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#FAF9F6;--surface:#fff;--soft:rgba(244,212,173,.45);--text:#0F2A4A;--muted:#4B607C;--line:rgba(15,42,74,.18);--hi:#11488B;--on-hi:#FAF9F6;--alt:#FF9200;--on-alt:#000;--ring:#11488B;--shadow:0 1px 2px rgba(15,42,74,.08),0 8px 24px -12px rgba(15,42,74,.25);--fh:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;--fb:"DM Sans",system-ui,sans-serif;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--surface:#0F2A4A;--soft:rgba(244,212,173,.1);--text:#FAF9F6;--muted:#B4C1D3;--line:rgba(250,249,246,.18);--hi:#FF9200;--on-hi:#000;--alt:#F4D4AD;--ring:#FF9200;--shadow:0 1px 2px rgba(0,0,0,.5),0 8px 24px -12px rgba(0,0,0,.8);color-scheme:dark}}
-:root[data-theme=dark]{--bg:#000;--surface:#0F2A4A;--soft:rgba(244,212,173,.1);--text:#FAF9F6;--muted:#B4C1D3;--line:rgba(250,249,246,.18);--hi:#FF9200;--on-hi:#000;--alt:#F4D4AD;--ring:#FF9200;--shadow:0 1px 2px rgba(0,0,0,.5),0 8px 24px -12px rgba(0,0,0,.8);color-scheme:dark}
-*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--text);font:16px/1.55 var(--fb)}
-h1,h2,h3,.fh{font-family:var(--fh);line-height:1.1;letter-spacing:-.01em;margin:0}
-:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
-.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-button{font:inherit;color:inherit;cursor:pointer}
-body[data-role=external] .oi,body[data-role=guest] .oi{display:none!important}
-body[data-role=guest] .oa{display:none!important}body:not([data-role=guest]) .og{display:none!important}
-.wrap{max-width:1100px;margin:0 auto;padding:24px 20px 64px}
-.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:8px}
-h1{font-size:clamp(32px,5vw,48px);font-weight:800}h2{font-size:26px;font-weight:700;margin:48px 0 6px}.sub{color:var(--muted);margin:0 0 16px;font-size:15px}
-.seg{display:inline-flex;background:var(--soft);padding:4px;border-radius:999px;gap:2px}.seg button{border:0;background:none;height:36px;padding:0 14px;border-radius:999px;font-weight:600;font-size:14px;color:var(--muted)}.seg button[aria-pressed=true]{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
-.gh{border:0;background:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--text)}.gh:hover{background:var(--soft)}
-.sw{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.sw i{width:56px;height:56px;border-radius:12px;border:1px solid var(--line);display:block}
-.frame{border:1px solid var(--line);border-radius:16px;overflow:auto;background:var(--bg);box-shadow:var(--shadow)}
-.desk{display:flex;min-width:720px;height:640px;overflow:hidden}.main{flex:1;min-width:0;overflow:auto;container-type:inline-size}
-.sb{width:72px;flex:none;background:var(--surface);border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:4px;transition:width .2s}.sb.open{width:240px}
-.sb:not(.open) .lb{display:none}.it{position:relative;display:flex;align-items:center;gap:12px;height:48px;padding:0 14px;border-radius:12px;border:0;background:none;color:var(--muted);font-weight:600;font-size:15px;text-align:left;width:100%}
-.it:hover{background:var(--soft)}.it[aria-current]{background:var(--hi);color:var(--on-hi)}.it.post{background:var(--alt);color:var(--on-alt);margin-bottom:8px}
-.brand{display:flex;align-items:center;gap:10px;height:48px;padding:0 4px}.sb:not(.open) .brand{display:none}.sq{width:32px;height:32px;border-radius:8px;background:var(--hi);color:var(--on-hi);display:grid;place-items:center}
-.bdg{background:var(--alt);color:var(--on-alt);font:600 11px/1 var(--fb);border-radius:999px;min-width:18px;height:18px;display:grid;place-items:center;padding:0 5px;margin-left:auto}.sb:not(.open) .it .bdg{position:absolute;top:6px;right:8px;margin:0}
-.grow{margin-top:auto}
-.cols{display:grid;grid-template-columns:minmax(0,600px);justify-content:center;gap:20px;padding:0 20px}.rail{display:none}.lrail{display:none}
-@container (min-width:940px){.cols{grid-template-columns:minmax(0,600px) 280px}.rail{display:block}}
-@container (min-width:1200px){.cols{grid-template-columns:240px minmax(0,600px) 280px}.lrail{display:block}}
-.tl{border:1px solid var(--line);border-width:0 1px}.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
-.comp{display:flex;gap:12px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line)}.pill{flex:1;height:46px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);display:flex;align-items:center;padding:0 16px;gap:12px}
-.chips{display:flex;gap:8px;padding:12px 20px;border-bottom:1px solid var(--line);overflow:auto}
-.b{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:999px;font:600 13px/1 var(--fb);white-space:nowrap;border:1px solid var(--line);background:none;color:var(--text)}.b.hi{background:var(--hi);color:var(--on-hi);border-color:var(--hi)}.b.alt{background:var(--alt);color:var(--on-alt);border-color:var(--alt)}.b .ic{width:14px;height:14px}
-.av{width:44px;height:44px;border-radius:50%;background:var(--alt);color:var(--on-alt);display:grid;place-items:center;font:700 16px var(--fh);flex:none}.av.sm{width:32px;height:32px;font-size:13px}.av.xl{width:96px;height:96px;font-size:34px;border:4px solid var(--bg)}
-.post{display:flex;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}.post:hover{background:var(--soft)}.pb{min-width:0;flex:1}
-.hd{display:flex;gap:6px;align-items:center;font-size:15px}.hd b{font-weight:600}.hd span{color:var(--muted);font-size:14px}.hd .gh{margin-left:auto;width:32px;height:32px}
-.pin{color:var(--muted);font-size:13px;display:flex;gap:6px;align-items:center;margin-bottom:4px}.pin .ic{width:14px;height:14px}
-.pt{font:700 20px/1.2 var(--fh);margin:4px 0}.pd{margin:0 0 8px}.tg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.media{border-radius:16px;border:1px solid var(--line);height:200px;background:var(--hi);color:var(--on-hi);display:grid;place-items:center;margin-bottom:10px}.media .ic{width:48px;height:48px}
-.lk{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:8px;background:var(--surface)}.lk .sq{background:var(--soft);color:var(--text)}.lk div{min-width:0;flex:1}.lk b{display:block;font-size:15px}.lk small{color:var(--muted);font-size:14px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.act{display:flex;gap:4px;margin-top:4px}.act button{border:0;background:none;height:40px;padding:0 10px;border-radius:999px;display:flex;align-items:center;gap:6px;color:var(--muted);font-weight:600;font-size:14px}.act button:hover{background:var(--soft)}.act button.on{color:var(--hi)}.act button.on .ic{fill:currentColor}.act .r{margin-left:auto}
-.btn{border:0;height:44px;padding:0 18px;border-radius:12px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:8px;background:var(--hi);color:var(--on-hi)}.btn.sm{height:36px}.btn.o{background:none;border:2px solid var(--text);color:var(--text)}
-.ph{width:360px;max-width:100%;height:640px;margin:0 auto;display:flex;flex-direction:column;border:8px solid var(--text);border-radius:36px;overflow:hidden;background:var(--bg)}.ph .sc{flex:1;overflow:auto}
-.mh{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;border-bottom:1px solid var(--line);flex:none}.mh>div{display:flex;width:96px;align-items:center}.mh>div:last-child{justify-content:flex-end}.mh .sp{width:44px}
-.tb{height:56px;display:flex;border-top:1px solid var(--line);flex:none;align-items:center;justify-content:space-around}.tb a{display:grid;place-items:center;width:64px;height:40px;border-radius:999px;color:var(--muted)}.tb a[aria-current]{background:var(--hi);color:var(--on-hi)}.tb .ic{width:24px;height:24px}
-.pills{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}.pills>*{flex:1 1 360px;min-width:0}
-.sr{display:flex;justify-content:center;margin:16px 0 12px}.sr .pill{max-width:640px}.mas{display:flex;gap:8px;align-items:flex-start;padding:0 0 8px}.mc{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
-.tile{position:relative;border-radius:12px;overflow:hidden;color:var(--on-hi);display:flex;flex-direction:column;justify-content:center;padding:16px;gap:8px}.tile .b{position:absolute;top:8px;right:8px;padding:0 6px}
-.tile .ov{position:absolute;inset:0;background:color-mix(in srgb,var(--bg) 85%,transparent);color:var(--text);opacity:0;transition:opacity .15s;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px}.tile:hover .ov{opacity:1}.ov b{font:700 16px/1.2 var(--fh)}.ov span{display:flex;gap:12px;font-size:14px}.ov .ic{width:16px;height:16px;vertical-align:-3px}
-.ban{height:140px;background:var(--soft);border-bottom:1px solid var(--line)}.ph0{display:flex;justify-content:space-between;align-items:flex-end;padding:0 20px;margin-top:-48px}
-.pf{padding:12px 20px 16px}.pf h3{font-size:26px;font-weight:800}.pf p{margin:4px 0;color:var(--muted);font-size:15px}.pf p.bio{color:var(--text);font-size:16px}
-.ptabs{display:flex;border-bottom:1px solid var(--line)}.ptabs button{flex:1;height:48px;border:0;background:none;color:var(--muted);display:grid;place-items:center;border-bottom:2px solid transparent}.ptabs button[aria-selected=true]{color:var(--text);border-color:var(--hi)}.ptabs button:hover{background:var(--soft)}
-.dlg{max-width:560px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px}.dlg input,.dlg textarea{width:100%;border:0;background:none;color:var(--text);font:inherit;outline:0}.dlg input{font:700 20px var(--fh);padding:8px 0}.dlg textarea{height:90px;resize:none}
-.tools{display:flex;align-items:center;gap:2px;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}.tools .gh{width:40px;height:40px;color:var(--hi)}.tools .gh:first-child{margin-left:-8px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style></head><body data-role="internal">
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
-<symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
-<symbol id="bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
-<symbol id="user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
-<symbol id="settings" viewBox="0 0 24 24"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.2a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.1.1a2 2 0 0 1 1 1.8v.5a2 2 0 0 1-1 1.7l-.1.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.8l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.2a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
-<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
-<symbol id="panel" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></symbol>
-<symbol id="heart" viewBox="0 0 24 24"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.500-1.500-2.700-2-4.500-2A5.5 5.5 0 0 0 2 8.500c0 2.300 1.500 4 3 5.500l7 7Z"/></symbol>
-<symbol id="msg" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
-<symbol id="share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
-<symbol id="mark" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></symbol>
-<symbol id="branch" viewBox="0 0 24 24"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></symbol>
-<symbol id="link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.700 1.700"/><path d="M14 11a5 5 0 0 0-7.500-.5l-3 3a5 5 0 0 0 7 7l1.700-1.700"/></symbol>
-<symbol id="pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.800a2 2 0 0 1-1.100 1.800l-1.800.9A2 2 0 0 0 5 15.200V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.100-1.800l-1.800-.9A2 2 0 0 1 15 10.800V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
-<symbol id="list" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><path d="M14 4h7M14 9h7M14 15h7M14 20h7"/></symbol>
-<symbol id="users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.900M16 3.100a4 4 0 0 1 0 7.800"/></symbol>
-<symbol id="file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></symbol>
-<symbol id="play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21"/></symbol>
-<symbol id="app" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M10 4v4M2 8h20M6 4v4"/></symbol>
-<symbol id="dots" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
-<symbol id="x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-<symbol id="spark" viewBox="0 0 24 24"><path d="m12 3 1.900 5.800L20 11l-6.100 2.200L12 19l-1.900-5.800L4 11l6.100-2.200z"/></symbol>
-<symbol id="clip" viewBox="0 0 24 24"><path d="m21.400 11-9.200 9.200a6 6 0 0 1-8.500-8.500l8.600-8.600A4 4 0 1 1 18 8.800l-8.600 8.600a2 2 0 0 1-2.800-2.800l8.500-8.500"/></symbol>
-<symbol id="hash" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></symbol>
-<symbol id="uplus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></symbol>
-<symbol id="layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5"/></symbol>
-<symbol id="moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
-<symbol id="login" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></symbol>
-</defs></svg>
-<div class="wrap">
-<div class="top"><h1>MDP ExPo UI Kit <span style="color:var(--muted)">v2</span></h1>
-<div style="display:flex;gap:8px;align-items:center"><div class="seg" id="role" role="group" aria-label="Tampilan peran"><button aria-pressed="true" data-r="internal">Internal</button><button aria-pressed="false" data-r="external">Eksternal</button><button aria-pressed="false" data-r="guest">Guest</button></div><button class="gh" id="th" aria-label="Ganti tema"><svg class="ic"><use href="#moon"/></svg></button></div></div>
-<p class="sub">Ganti peran di kanan atas untuk melihat perbedaan tampilan Internal, Eksternal, dan Guest. Ikuti panduan: mdp-expo.md.</p>
-<div class="sw" id="sw"></div>
+<html lang="id">
 
-<h2>Desktop: Sidebar ikon (bisa dibuka)</h2><p class="sub">Klik ikon panel di kiri atas sidebar. Rail kiri dan kanan muncul sesuai lebar area utama.</p>
-<div class="frame"><div class="desk">
-<aside class="sb" id="sb"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div class="brand"><div class="sq"><svg class="ic"><use href="#layers"/></svg></div><span class="fh lb" style="font-weight:800;font-size:20px">MDP ExPo</span></div><button class="it" id="tg" aria-label="Perluas menu" aria-expanded="false" style="width:48px;padding:0 14px;margin-left:auto"><svg class="ic"><use href="#panel"/></svg></button></div>
-<button class="it post oi" aria-label="Buat postingan"><svg class="ic"><use href="#plus"/></svg><span class="lb">Post</span></button>
-<button class="it" aria-current="page" aria-label="Home"><svg class="ic"><use href="#house"/></svg><span class="lb">Home</span></button>
-<button class="it" aria-label="Search"><svg class="ic"><use href="#search"/></svg><span class="lb">Search</span></button>
-<button class="it oa" aria-label="Notifikasi"><svg class="ic"><use href="#bell"/></svg><span class="lb">Notifikasi</span><span class="bdg">3</span></button>
-<button class="it oa" aria-label="Profil"><svg class="ic"><use href="#user"/></svg><span class="lb">Profil</span></button>
-<button class="it oa" aria-label="Pengaturan"><svg class="ic"><use href="#settings"/></svg><span class="lb">Pengaturan</span></button>
-<div class="grow"></div>
-<button class="it og" aria-label="Masuk"><svg class="ic"><use href="#login"/></svg><span class="lb">Masuk</span></button>
-<button class="it og" aria-label="Daftar" style="background:var(--hi);color:var(--on-hi)"><svg class="ic"><use href="#uplus"/></svg><span class="lb">Daftar</span></button>
-<button class="it" aria-label="Tema" onclick="tt()"><svg class="ic"><use href="#moon"/></svg><span class="lb">Tema</span></button></aside>
-<div class="main"><div class="cols" style="padding-top:0">
-<div class="lrail"><div class="card" style="margin-top:20px;padding:0;overflow:hidden"><div class="oa"><div style="height:56px;background:var(--soft)"></div><div style="padding:0 16px 16px;margin-top:-28px"><div class="av" style="width:56px;height:56px;border:3px solid var(--surface)">AE</div><div class="fh" style="font-size:20px;font-weight:700;margin-top:6px">Ari El</div><p style="margin:2px 0 10px;color:var(--muted);font-size:14px">#IF · Universitas Multi Data Palembang</p><button class="btn sm o" style="height:32px;font-size:14px">Lihat profil</button></div></div>
-<div class="og" style="padding:16px"><div class="fh" style="font-size:20px;font-weight:700">Gabung MDP ExPo</div><p style="color:var(--muted);font-size:14px;margin:6px 0 12px">Lihat karya mahasiswa MDP dan simpan favoritmu.</p><button class="btn sm" style="background:var(--alt);color:var(--on-alt)">Daftar</button> <button class="btn sm o">Masuk</button></div></div></div>
-<div class="tl" id="tl"></div>
-<div class="rail"><div class="card" style="margin-top:20px"><div class="fh" style="font-size:20px;font-weight:700;margin-bottom:10px">Jelajahi prodi</div><div class="tg" id="pr"></div><small style="color:var(--muted)">© 2026 MDP ExPo</small></div></div>
-</div></div></div></div>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>MDP ExPo UI Kit v2</title>
+    <link rel="icon" href="data:,">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #FAF9F6;
+            --surface: #fff;
+            --soft: rgba(244, 212, 173, .45);
+            --text: #0F2A4A;
+            --muted: #4B607C;
+            --line: rgba(15, 42, 74, .18);
+            --hi: #11488B;
+            --on-hi: #FAF9F6;
+            --alt: #FF9200;
+            --on-alt: #000;
+            --ring: #11488B;
+            --shadow: 0 1px 2px rgba(15, 42, 74, .08), 0 8px 24px -12px rgba(15, 42, 74, .25);
+            --fh: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+            --fb: "DM Sans", system-ui, sans-serif;
+            color-scheme: light;
+            box-sizing: border-box;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px)
+        }
 
-<h2>Phone: header dan tab bar ikon</h2><p class="sub">Gaya Instagram. Tombol + di kiri hanya untuk Internal.</p>
-<div class="ph"><div class="mh"><div><button class="gh oi" aria-label="Buat postingan"><svg class="ic"><use href="#plus"/></svg></button><span class="sp oe"></span></div><div class="fh" style="font-weight:800;font-size:20px;gap:8px;width:auto"><span class="sq" style="width:28px;height:28px"><svg class="ic" style="width:18px;height:18px"><use href="#layers"/></svg></span>MDP ExPo</div><div><button class="gh oa" aria-label="Notifikasi"><svg class="ic"><use href="#bell"/></svg></button><button class="gh oa" aria-label="Pengaturan"><svg class="ic"><use href="#settings"/></svg></button></div></div>
-<div class="sc" id="phs"></div>
-<nav class="tb" aria-label="Menu utama"><a aria-current="page" aria-label="Home"><svg class="ic"><use href="#house"/></svg></a><a aria-label="Search"><svg class="ic"><use href="#search"/></svg></a><a class="oa" aria-label="Profil"><span class="av sm">AE</span></a></nav></div>
+        @media(prefers-color-scheme:dark) {
+            :root:not([data-theme=light]) {
+                --bg: #000;
+                --surface: #0F2A4A;
+                --soft: rgba(244, 212, 173, .1);
+                --text: #FAF9F6;
+                --muted: #B4C1D3;
+                --line: rgba(250, 249, 246, .18);
+                --hi: #FF9200;
+                --on-hi: #000;
+                --alt: #F4D4AD;
+                --ring: #FF9200;
+                --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px -12px rgba(0, 0, 0, .8);
+                color-scheme: dark
+            }
+        }
 
-<h2>Search: Explore masonry</h2><p class="sub">Tile ditempatkan di kolom terpendek. Arahkan kursor ke tile untuk melihat judul dan hitungan.</p>
-<div class="sr"><div class="pill" style="width:100%"><svg class="ic"><use href="#search"/></svg>Cari judul atau tag</div></div>
-<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px"><div class="seg"><button aria-pressed="true">Semua</button><button aria-pressed="false">App</button><button aria-pressed="false">Foto</button><button aria-pressed="false">Video</button><button aria-pressed="false">Paper</button></div></div>
-<div class="mas" id="mas"></div>
+        :root[data-theme=dark] {
+            --bg: #000;
+            --surface: #0F2A4A;
+            --soft: rgba(244, 212, 173, .1);
+            --text: #FAF9F6;
+            --muted: #B4C1D3;
+            --line: rgba(250, 249, 246, .18);
+            --hi: #FF9200;
+            --on-hi: #000;
+            --alt: #F4D4AD;
+            --ring: #FF9200;
+            --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 24px -12px rgba(0, 0, 0, .8);
+            color-scheme: dark
+        }
 
-<h2>Profile: LinkedIn + X + Instagram</h2><p class="sub">Banner tetap, avatar menimpa banner, tab ikon dengan garis bawah, postingan tersemat di atas.</p>
-<div class="frame" style="max-width:600px;margin:0 auto"><div class="ban"></div><div class="ph0"><div class="av xl">AE</div><button class="btn sm o oi" style="margin-bottom:8px">Edit profil</button></div>
-<div class="pf"><h3>Ari El</h3><p>#IF · Universitas Multi Data Palembang</p><p class="bio">Suka bikin web dan game kecil. Lagi belajar Laravel.</p><p>Bergabung Juni 2023 · <b style="color:var(--text)">12</b> Postingan · <b style="color:var(--text)">3</b> Kolaborasi</p></div>
-<div class="ptabs" role="tablist"><button role="tab" aria-selected="true" aria-label="Postingan" title="Postingan"><svg class="ic"><use href="#list"/></svg></button><button role="tab" aria-selected="false" aria-label="Tersimpan" title="Tersimpan"><svg class="ic"><use href="#mark"/></svg></button><button role="tab" aria-selected="false" aria-label="Kolaborasi" title="Kolaborasi"><svg class="ic"><use href="#users"/></svg></button></div><div id="pp"></div></div>
+        * {
+            box-sizing: border-box
+        }
 
-<h2>Composer: dialog posting</h2><p class="sub">Mirip composer X. Satu tombol utama, tanpa draf.</p>
-<div class="dlg"><div style="display:flex;align-items:center"><button class="gh" aria-label="Tutup"><svg class="ic"><use href="#x"/></svg></button></div>
-<div style="display:flex;gap:12px"><div class="av">AE</div><div style="flex:1;min-width:0"><div class="seg" style="margin-bottom:6px"><button aria-pressed="true">App</button><button aria-pressed="false">Foto</button><button aria-pressed="false">Video</button><button aria-pressed="false">Paper</button></div><input placeholder="Judul" value="Portal Absensi MDP" aria-label="Judul"><textarea placeholder="Bagikan proyekmu…" aria-label="Deskripsi">Aplikasi absensi sederhana untuk kelas. Kode ada di GitHub.</textarea>
-<div class="lk" style="margin-top:8px"><span class="sq"><svg class="ic"><use href="#branch"/></svg></span><div><b>Repo GitHub</b><small>https://github.com/senkoism/tamarin</small></div></div></div></div>
-<div class="tools"><button class="gh" aria-label="Lampirkan"><svg class="ic"><use href="#clip"/></svg></button><button class="gh" aria-label="Repo"><svg class="ic"><use href="#branch"/></svg></button><button class="gh" aria-label="Link proyek"><svg class="ic"><use href="#link"/></svg></button><button class="gh" aria-label="Tag"><svg class="ic"><use href="#hash"/></svg></button><button class="gh" aria-label="Kolaborator"><svg class="ic"><use href="#uplus"/></svg></button><button class="gh" aria-label="Saran AI"><svg class="ic"><use href="#spark"/></svg></button><span style="margin-left:auto;color:var(--muted);font-size:14px;margin-right:12px">58/1000</span><button class="btn">Posting</button></div></div>
-</div>
-<script>
-var $=function(i){return document.getElementById(i)},ic=function(n){return '<svg class="ic"><use href="#'+n+'"/></svg>'};
-var P=[
-{n:'Ari El',p:'IF',t:'2 j',ti:'Portal Absensi MDP',d:'Aplikasi absensi sederhana untuk kelas. Kode di GitHub, demo sudah online.',ty:['app','App'],tg:['laravel','web'],l:[['branch','senkoism/tamarin','github.com/senkoism/tamarin'],['link','absensi.vercel.app','https://absensi.vercel.app']],lk:48,c:5},
-{n:'Dewi Sari',p:'DKV',t:'5 j',ti:'Poster Festival Budaya',d:'Poster untuk tugas akhir semester. Feedback sangat diterima.',ty:['photo','Foto'],tg:['poster','ilustrasi'],m:'img',lk:132,c:14},
-{n:'Raka Putra',p:'SI',t:'1 h',ti:'Analisis Sistem Informasi Rumah Sakit',d:'Paper hasil kolaborasi dengan dua teman satu kelompok.',ty:['paper','Paper'],tg:['paper','si'],m:'pdf',lk:20,c:2}];
-function post(x,pin){return '<article class="post"><div class="av">'+x.n.split(' ').map(function(w){return w[0]}).join('')+'</div><div class="pb">'+(pin?'<div class="pin">'+ic('pin')+'Disematkan</div>':'')+'<div class="hd"><b>'+x.n+'</b><span>#'+x.p+' · '+x.t+'</span><button class="gh oi" aria-label="Menu postingan">'+ic('dots')+'</button></div><div class="pt">'+x.ti+'</div><p class="pd">'+x.d+'</p><div class="tg"><span class="b alt">'+ic(x.ty[0]=='app'?'app':x.ty[0]=='paper'?'file':'play')+x.ty[1]+'</span>'+x.tg.map(function(t){return '<span class="b">#'+t+'</span>'}).join('')+'</div>'+(x.m=='img'?'<div class="media">'+ic('play')+'</div>':'')+(x.m=='pdf'?'<div class="lk"><span class="sq">'+ic('file')+'</span><div><b>'+x.ti+'.pdf</b><small>PDF · Buka di tab baru</small></div></div>':'')+(x.l||[]).map(function(l){return '<a class="lk" href="#" onclick="return false"><span class="sq">'+ic(l[0])+'</span><div><b>'+l[1]+'</b><small>'+l[2]+'</small></div></a>'}).join('')+'<div class="act"><button aria-label="Komentar">'+ic('msg')+x.c+'</button><button class="on" aria-pressed="true" aria-label="Suka">'+ic('heart')+x.lk+'</button><button aria-label="Bagikan">'+ic('share')+'7</button><button class="r" aria-label="Simpan">'+ic('mark')+'</button></div></div></article>'}
-var cm='<div class="comp oi"><div class="av">AE</div><div class="pill">Bagikan proyekmu…<span style="margin-left:auto;display:flex;gap:10px">'+ic('file')+ic('branch')+ic('link')+'</span></div></div><div class="chips"><span class="b hi">Semua</span>'+['SI','TE','DKV','IF','MJ','AK'].map(function(t){return '<span class="b">#'+t+'</span>'}).join('')+'</div>';
-$('tl').innerHTML=cm+P.map(function(x){return post(x)}).join('');
-$('phs').innerHTML=post(P[0])+post(P[1]);
-$('pp').innerHTML=post(P[0],1)+post(P[2]);
-$('pr').innerHTML=['SI','TE','DKV','IF','MJ','AK'].map(function(t){return '<span class="b">#'+t+'</span>'}).join('');
-$('sw').innerHTML=['#000000','#0F2A4A','#11488B','#FF9200','#F4D4AD','#FAF9F6'].map(function(c){return '<i style="background:'+c+'" title="'+c+'"></i>'}).join('');
-var T=[[1,'a','Poster Festival',14,3],[1.3,'m','Sketsa UI',9,1],[.75,'p','Paper SI RS',4,0],[1,'v','Demo game',32,6],[1,'f','Portal Absensi',20,2],[1.4,'m','Foto kegiatan',41,8],[.8,'m','Logo Kopi MDP',18,2],[1,'f','Landing page UKM',11,1],[1.2,'m','Maket kampus',25,4],[.75,'p','Jurnal Jaringan',6,1]];
-var bg=['var(--hi)','var(--soft)','var(--alt)'];
-function tile(t,i){var ar=t[0],tp=t[1],h=Math.round(200/ar),fb=tp=='f'||tp=='p',st='aspect-ratio:'+(tp=='p'?'3/4':ar)+';';
-st+=fb?'background:var(--hi);color:var(--on-hi)':'background:'+bg[i%3]+';color:'+(i%3==2?'var(--on-alt)':'var(--text)');
-var cor=tp=='v'?'play':tp=='p'?'file':tp=='a'?'app':tp=='m'&&i%2?'file':'';
-return '<a class="tile" href="#" onclick="return false" style="'+st+'" aria-label="'+t[2]+'">'+(fb?ic(tp=='p'?'file':'app').replace('class="ic"','class="ic" style="width:48px;height:48px"')+'<span class="fh" style="font-size:20px;font-weight:700">'+t[2]+'</span>':'')+(cor?'<span class="b alt">'+ic(cor)+'</span>':'')+'<span class="ov"><b>'+t[2]+'</b><span>'+ic('heart')+t[3]+' '+ic('msg')+t[4]+'</span></span></a>'}
-function mas(){var n=$('mas'),w=n.clientWidth,k=w<560?2:w<900?3:4,c=[],h=[];for(var i=0;i<k;i++){c.push('');h.push(0)}
-T.forEach(function(t,i){var m=h.indexOf(Math.min.apply(null,h));c[m]+=tile(t,i);h[m]+=1/(t[1]=='p'?.75:t[0])});
-n.innerHTML=c.map(function(x){return '<div class="mc">'+x+'</div>'}).join('')}
-mas();window.addEventListener('resize',mas);
-$('tg').onclick=function(){var o=$('sb').classList.toggle('open');this.setAttribute('aria-expanded',o);this.setAttribute('aria-label',o?'Ciutkan menu':'Perluas menu')};
-document.querySelectorAll('#role button').forEach(function(b){b.onclick=function(){document.body.dataset.role=b.dataset.r;document.querySelectorAll('#role button').forEach(function(x){x.setAttribute('aria-pressed',x==b)})}});
-function tt(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=d?'light':'dark'}
-$('th').onclick=tt;
-document.querySelectorAll('.ptabs button').forEach(function(b){b.onclick=function(){document.querySelectorAll('.ptabs button').forEach(function(x){x.setAttribute('aria-selected',x==b)})}});
-document.querySelectorAll('.seg:not(#role)').forEach(function(s){s.querySelectorAll('button').forEach(function(b){b.onclick=function(){s.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x==b)})}})});
-</script></body></html>
+        html,
+        body {
+            margin: 0
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font: 16px/1.55 var(--fb)
+        }
+
+        h1,
+        h2,
+        h3,
+        .fh {
+            font-family: var(--fh);
+            line-height: 1.1;
+            letter-spacing: -.01em;
+            margin: 0
+        }
+
+        :focus-visible {
+            outline: 3px solid var(--ring);
+            outline-offset: 2px
+        }
+
+        .ic {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            flex: none
+        }
+
+        button {
+            font: inherit;
+            color: inherit;
+            cursor: pointer
+        }
+
+        body[data-role=external] .oi,
+        body[data-role=guest] .oi {
+            display: none !important
+        }
+
+        body[data-role=guest] .oa {
+            display: none !important
+        }
+
+        body:not([data-role=guest]) .og {
+            display: none !important
+        }
+
+        .wrap {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 24px 20px 64px
+        }
+
+        .top {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px
+        }
+
+        h1 {
+            font-size: clamp(32px, 5vw, 48px);
+            font-weight: 800
+        }
+
+        h2 {
+            font-size: 26px;
+            font-weight: 700;
+            margin: 48px 0 6px
+        }
+
+        .sub {
+            color: var(--muted);
+            margin: 0 0 16px;
+            font-size: 15px
+        }
+
+        .seg {
+            display: inline-flex;
+            background: var(--soft);
+            padding: 4px;
+            border-radius: 999px;
+            gap: 2px
+        }
+
+        .seg button {
+            border: 0;
+            background: none;
+            height: 36px;
+            padding: 0 14px;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--muted)
+        }
+
+        .seg button[aria-pressed=true] {
+            background: var(--surface);
+            color: var(--text);
+            box-shadow: var(--shadow)
+        }
+
+        .gh {
+            border: 0;
+            background: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            color: var(--text)
+        }
+
+        .gh:hover {
+            background: var(--soft)
+        }
+
+        .sw {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 16px 0
+        }
+
+        .sw i {
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            border: 1px solid var(--line);
+            display: block
+        }
+
+        .frame {
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            overflow: auto;
+            background: var(--bg);
+            box-shadow: var(--shadow)
+        }
+
+        .desk {
+            display: flex;
+            min-width: 720px;
+            height: 640px;
+            overflow: hidden
+        }
+
+        .main {
+            flex: 1;
+            min-width: 0;
+            overflow: auto;
+            container-type: inline-size
+        }
+
+        .sb {
+            width: 72px;
+            flex: none;
+            background: var(--surface);
+            border-right: 1px solid var(--line);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            transition: width .2s
+        }
+
+        .sb.open {
+            width: 240px
+        }
+
+        .sb:not(.open) .lb {
+            display: none
+        }
+
+        .it {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            height: 48px;
+            padding: 0 14px;
+            border-radius: 12px;
+            border: 0;
+            background: none;
+            color: var(--muted);
+            font-weight: 600;
+            font-size: 15px;
+            text-align: left;
+            width: 100%
+        }
+
+        .it:hover {
+            background: var(--soft)
+        }
+
+        .it[aria-current] {
+            background: var(--hi);
+            color: var(--on-hi)
+        }
+
+        .it.post {
+            background: var(--alt);
+            color: var(--on-alt);
+            margin-bottom: 8px
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            height: 48px;
+            padding: 0 4px
+        }
+
+        .sb:not(.open) .brand {
+            display: none
+        }
+
+        .sq {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: var(--hi);
+            color: var(--on-hi);
+            display: grid;
+            place-items: center
+        }
+
+        .bdg {
+            background: var(--alt);
+            color: var(--on-alt);
+            font: 600 11px/1 var(--fb);
+            border-radius: 999px;
+            min-width: 18px;
+            height: 18px;
+            display: grid;
+            place-items: center;
+            padding: 0 5px;
+            margin-left: auto
+        }
+
+        .sb:not(.open) .it .bdg {
+            position: absolute;
+            top: 6px;
+            right: 8px;
+            margin: 0
+        }
+
+        .grow {
+            margin-top: auto
+        }
+
+        .cols {
+            display: grid;
+            grid-template-columns: minmax(0, 600px);
+            justify-content: center;
+            gap: 20px;
+            padding: 0 20px
+        }
+
+        .rail {
+            display: none
+        }
+
+        .lrail {
+            display: none
+        }
+
+        @container (min-width:940px) {
+            .cols {
+                grid-template-columns: minmax(0, 600px) 280px
+            }
+
+            .rail {
+                display: block
+            }
+        }
+
+        @container (min-width:1200px) {
+            .cols {
+                grid-template-columns: 240px minmax(0, 600px) 280px
+            }
+
+            .lrail {
+                display: block
+            }
+        }
+
+        .tl {
+            border: 1px solid var(--line);
+            border-width: 0 1px
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: var(--shadow)
+        }
+
+        .comp {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--line)
+        }
+
+        .pill {
+            flex: 1;
+            height: 46px;
+            border-radius: 999px;
+            border: 1.5px solid var(--line);
+            background: var(--surface);
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            gap: 12px
+        }
+
+        .chips {
+            display: flex;
+            gap: 8px;
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--line);
+            overflow: auto
+        }
+
+        .b {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            height: 26px;
+            padding: 0 10px;
+            border-radius: 999px;
+            font: 600 13px/1 var(--fb);
+            white-space: nowrap;
+            border: 1px solid var(--line);
+            background: none;
+            color: var(--text)
+        }
+
+        .b.hi {
+            background: var(--hi);
+            color: var(--on-hi);
+            border-color: var(--hi)
+        }
+
+        .b.alt {
+            background: var(--alt);
+            color: var(--on-alt);
+            border-color: var(--alt)
+        }
+
+        .b .ic {
+            width: 14px;
+            height: 14px
+        }
+
+        .av {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--alt);
+            color: var(--on-alt);
+            display: grid;
+            place-items: center;
+            font: 700 16px var(--fh);
+            flex: none
+        }
+
+        .av.sm {
+            width: 32px;
+            height: 32px;
+            font-size: 13px
+        }
+
+        .av.xl {
+            width: 96px;
+            height: 96px;
+            font-size: 34px;
+            border: 4px solid var(--bg)
+        }
+
+        .post {
+            display: flex;
+            gap: 12px;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--line)
+        }
+
+        .post:hover {
+            background: var(--soft)
+        }
+
+        .pb {
+            min-width: 0;
+            flex: 1
+        }
+
+        .hd {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            font-size: 15px
+        }
+
+        .hd b {
+            font-weight: 600
+        }
+
+        .hd span {
+            color: var(--muted);
+            font-size: 14px
+        }
+
+        .hd .gh {
+            margin-left: auto;
+            width: 32px;
+            height: 32px
+        }
+
+        .pin {
+            color: var(--muted);
+            font-size: 13px;
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            margin-bottom: 4px
+        }
+
+        .pin .ic {
+            width: 14px;
+            height: 14px
+        }
+
+        .pt {
+            font: 700 20px/1.2 var(--fh);
+            margin: 4px 0
+        }
+
+        .pd {
+            margin: 0 0 8px
+        }
+
+        .tg {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 10px
+        }
+
+        .media {
+            border-radius: 16px;
+            border: 1px solid var(--line);
+            height: 200px;
+            background: var(--hi);
+            color: var(--on-hi);
+            display: grid;
+            place-items: center;
+            margin-bottom: 10px
+        }
+
+        .media .ic {
+            width: 48px;
+            height: 48px
+        }
+
+        .lk {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 12px;
+            margin-bottom: 8px;
+            background: var(--surface)
+        }
+
+        .lk .sq {
+            background: var(--soft);
+            color: var(--text)
+        }
+
+        .lk div {
+            min-width: 0;
+            flex: 1
+        }
+
+        .lk b {
+            display: block;
+            font-size: 15px
+        }
+
+        .lk small {
+            color: var(--muted);
+            font-size: 14px;
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap
+        }
+
+        .act {
+            display: flex;
+            gap: 4px;
+            margin-top: 4px
+        }
+
+        .act button {
+            border: 0;
+            background: none;
+            height: 40px;
+            padding: 0 10px;
+            border-radius: 999px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--muted);
+            font-weight: 600;
+            font-size: 14px
+        }
+
+        .act button:hover {
+            background: var(--soft)
+        }
+
+        .act button.on {
+            color: var(--hi)
+        }
+
+        .act button.on .ic {
+            fill: currentColor
+        }
+
+        .act .r {
+            margin-left: auto
+        }
+
+        .btn {
+            border: 0;
+            height: 44px;
+            padding: 0 18px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 15px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--hi);
+            color: var(--on-hi)
+        }
+
+        .btn.sm {
+            height: 36px
+        }
+
+        .btn.o {
+            background: none;
+            border: 2px solid var(--text);
+            color: var(--text)
+        }
+
+        .ph {
+            width: 360px;
+            max-width: 100%;
+            height: 640px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            border: 8px solid var(--text);
+            border-radius: 36px;
+            overflow: hidden;
+            background: var(--bg)
+        }
+
+        .ph .sc {
+            flex: 1;
+            overflow: auto
+        }
+
+        .mh {
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 8px;
+            border-bottom: 1px solid var(--line);
+            flex: none
+        }
+
+        .mh>div {
+            display: flex;
+            width: 96px;
+            align-items: center
+        }
+
+        .mh>div:last-child {
+            justify-content: flex-end
+        }
+
+        .mh .sp {
+            width: 44px
+        }
+
+        .tb {
+            height: 56px;
+            display: flex;
+            border-top: 1px solid var(--line);
+            flex: none;
+            align-items: center;
+            justify-content: space-around
+        }
+
+        .tb a {
+            display: grid;
+            place-items: center;
+            width: 64px;
+            height: 40px;
+            border-radius: 999px;
+            color: var(--muted)
+        }
+
+        .tb a[aria-current] {
+            background: var(--hi);
+            color: var(--on-hi)
+        }
+
+        .tb .ic {
+            width: 24px;
+            height: 24px
+        }
+
+        .pills {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: flex-start
+        }
+
+        .pills>* {
+            flex: 1 1 360px;
+            min-width: 0
+        }
+
+        .sr {
+            display: flex;
+            justify-content: center;
+            margin: 16px 0 12px
+        }
+
+        .sr .pill {
+            max-width: 640px
+        }
+
+        .mas {
+            display: flex;
+            gap: 8px;
+            align-items: flex-start;
+            padding: 0 0 8px
+        }
+
+        .mc {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+
+        .tile {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            color: var(--on-hi);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 16px;
+            gap: 8px
+        }
+
+        .tile .b {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            padding: 0 6px
+        }
+
+        .tile .ov {
+            position: absolute;
+            inset: 0;
+            background: color-mix(in srgb, var(--bg) 85%, transparent);
+            color: var(--text);
+            opacity: 0;
+            transition: opacity .15s;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            gap: 4px
+        }
+
+        .tile:hover .ov {
+            opacity: 1
+        }
+
+        .ov b {
+            font: 700 16px/1.2 var(--fh)
+        }
+
+        .ov span {
+            display: flex;
+            gap: 12px;
+            font-size: 14px
+        }
+
+        .ov .ic {
+            width: 16px;
+            height: 16px;
+            vertical-align: -3px
+        }
+
+        .ban {
+            height: 140px;
+            background: var(--soft);
+            border-bottom: 1px solid var(--line)
+        }
+
+        .ph0 {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding: 0 20px;
+            margin-top: -48px
+        }
+
+        .pf {
+            padding: 12px 20px 16px
+        }
+
+        .pf h3 {
+            font-size: 26px;
+            font-weight: 800
+        }
+
+        .pf p {
+            margin: 4px 0;
+            color: var(--muted);
+            font-size: 15px
+        }
+
+        .pf p.bio {
+            color: var(--text);
+            font-size: 16px
+        }
+
+        .ptabs {
+            display: flex;
+            border-bottom: 1px solid var(--line)
+        }
+
+        .ptabs button {
+            flex: 1;
+            height: 48px;
+            border: 0;
+            background: none;
+            color: var(--muted);
+            display: grid;
+            place-items: center;
+            border-bottom: 2px solid transparent
+        }
+
+        .ptabs button[aria-selected=true] {
+            color: var(--text);
+            border-color: var(--hi)
+        }
+
+        .ptabs button:hover {
+            background: var(--soft)
+        }
+
+        .dlg {
+            max-width: 560px;
+            margin: 0 auto;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            padding: 16px
+        }
+
+        .dlg input,
+        .dlg textarea {
+            width: 100%;
+            border: 0;
+            background: none;
+            color: var(--text);
+            font: inherit;
+            outline: 0
+        }
+
+        .dlg input {
+            font: 700 20px var(--fh);
+            padding: 8px 0
+        }
+
+        .dlg textarea {
+            height: 90px;
+            resize: none
+        }
+
+        .tools {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            border-top: 1px solid var(--line);
+            padding-top: 10px;
+            margin-top: 8px
+        }
+
+        .tools .gh {
+            width: 40px;
+            height: 40px;
+            color: var(--hi)
+        }
+
+        .tools .gh:first-child {
+            margin-left: -8px
+        }
+
+        @media(prefers-reduced-motion:reduce) {
+            * {
+                transition: none !important
+            }
+        }
+    </style>
+</head>
+
+<body data-role="internal">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <symbol id="house" viewBox="0 0 24 24">
+                <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+                <path
+                    d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            </symbol>
+            <symbol id="search" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+            </symbol>
+            <symbol id="bell" viewBox="0 0 24 24">
+                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+            </symbol>
+            <symbol id="user" viewBox="0 0 24 24">
+                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+            </symbol>
+            <symbol id="settings" viewBox="0 0 24 24">
+                <path
+                    d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.2a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.1.1a2 2 0 0 1 1 1.8v.5a2 2 0 0 1-1 1.7l-.1.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.8l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.2a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z" />
+                <circle cx="12" cy="12" r="3" />
+            </symbol>
+            <symbol id="plus" viewBox="0 0 24 24">
+                <path d="M5 12h14M12 5v14" />
+            </symbol>
+            <symbol id="panel" viewBox="0 0 24 24">
+                <rect width="18" height="18" x="3" y="3" rx="2" />
+                <path d="M9 3v18" />
+            </symbol>
+            <symbol id="heart" viewBox="0 0 24 24">
+                <path
+                    d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.500-1.500-2.700-2-4.500-2A5.5 5.5 0 0 0 2 8.500c0 2.300 1.500 4 3 5.500l7 7Z" />
+            </symbol>
+            <symbol id="msg" viewBox="0 0 24 24">
+                <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+            </symbol>
+            <symbol id="share" viewBox="0 0 24 24">
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
+            </symbol>
+            <symbol id="mark" viewBox="0 0 24 24">
+                <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+            </symbol>
+            <symbol id="branch" viewBox="0 0 24 24">
+                <path d="M6 3v12" />
+                <circle cx="18" cy="6" r="3" />
+                <circle cx="6" cy="18" r="3" />
+                <path d="M18 9a9 9 0 0 1-9 9" />
+            </symbol>
+            <symbol id="link" viewBox="0 0 24 24">
+                <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.700 1.700" />
+                <path d="M14 11a5 5 0 0 0-7.500-.5l-3 3a5 5 0 0 0 7 7l1.700-1.700" />
+            </symbol>
+            <symbol id="pin" viewBox="0 0 24 24">
+                <path d="M12 17v5" />
+                <path
+                    d="M9 10.800a2 2 0 0 1-1.100 1.800l-1.800.9A2 2 0 0 0 5 15.200V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.100-1.800l-1.800-.9A2 2 0 0 1 15 10.800V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+            </symbol>
+            <symbol id="list" viewBox="0 0 24 24">
+                <rect width="7" height="7" x="3" y="3" rx="1" />
+                <rect width="7" height="7" x="3" y="14" rx="1" />
+                <path d="M14 4h7M14 9h7M14 15h7M14 20h7" />
+            </symbol>
+            <symbol id="users" viewBox="0 0 24 24">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.900M16 3.100a4 4 0 0 1 0 7.800" />
+            </symbol>
+            <symbol id="file" viewBox="0 0 24 24">
+                <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+                <path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8" />
+            </symbol>
+            <symbol id="play" viewBox="0 0 24 24">
+                <polygon points="6 3 20 12 6 21" />
+            </symbol>
+            <symbol id="app" viewBox="0 0 24 24">
+                <rect width="20" height="16" x="2" y="4" rx="2" />
+                <path d="M10 4v4M2 8h20M6 4v4" />
+            </symbol>
+            <symbol id="dots" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="1" />
+                <circle cx="19" cy="12" r="1" />
+                <circle cx="5" cy="12" r="1" />
+            </symbol>
+            <symbol id="x" viewBox="0 0 24 24">
+                <path d="M18 6 6 18M6 6l12 12" />
+            </symbol>
+            <symbol id="spark" viewBox="0 0 24 24">
+                <path d="m12 3 1.900 5.800L20 11l-6.100 2.200L12 19l-1.900-5.800L4 11l6.100-2.200z" />
+            </symbol>
+            <symbol id="clip" viewBox="0 0 24 24">
+                <path
+                    d="m21.400 11-9.200 9.200a6 6 0 0 1-8.500-8.500l8.600-8.600A4 4 0 1 1 18 8.800l-8.600 8.600a2 2 0 0 1-2.800-2.800l8.500-8.500" />
+            </symbol>
+            <symbol id="hash" viewBox="0 0 24 24">
+                <path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18" />
+            </symbol>
+            <symbol id="uplus" viewBox="0 0 24 24">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M19 8v6M22 11h-6" />
+            </symbol>
+            <symbol id="layers" viewBox="0 0 24 24">
+                <path d="m12 2 10 5-10 5L2 7z" />
+                <path d="m2 12 10 5 10-5M2 17l10 5 10-5" />
+            </symbol>
+            <symbol id="moon" viewBox="0 0 24 24">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </symbol>
+            <symbol id="login" viewBox="0 0 24 24">
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
+            </symbol>
+        </defs>
+    </svg>
+    <div class="wrap">
+        <div class="top">
+            <h1>MDP ExPo UI Kit <span style="color:var(--muted)">v2</span></h1>
+            <div style="display:flex;gap:8px;align-items:center">
+                <div class="seg" id="role" role="group" aria-label="Tampilan peran"><button aria-pressed="true"
+                        data-r="internal">Internal</button><button aria-pressed="false"
+                        data-r="external">Eksternal</button><button aria-pressed="false" data-r="guest">Guest</button>
+                </div><button class="gh" id="th" aria-label="Ganti tema"><svg class="ic">
+                        <use href="#moon" />
+                    </svg></button>
+            </div>
+        </div>
+        <p class="sub">Ganti peran di kanan atas untuk melihat perbedaan tampilan Internal, Eksternal, dan Guest. Ikuti
+            panduan: mdp-expo.md.</p>
+        <div class="sw" id="sw"></div>
+
+        <h2>Desktop: Sidebar ikon (bisa dibuka)</h2>
+        <p class="sub">Klik ikon panel di kiri atas sidebar. Rail kiri dan kanan muncul sesuai lebar area utama.</p>
+        <div class="frame">
+            <div class="desk">
+                <aside class="sb" id="sb">
+                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                        <div class="brand">
+                            <div class="sq"><svg class="ic">
+                                    <use href="#layers" />
+                                </svg></div><span class="fh lb" style="font-weight:800;font-size:20px">MDP ExPo</span>
+                        </div><button class="it" id="tg" aria-label="Perluas menu" aria-expanded="false"
+                            style="width:48px;padding:0 14px;margin-left:auto"><svg class="ic">
+                                <use href="#panel" />
+                            </svg></button>
+                    </div>
+                    <button class="it post oi" aria-label="Buat postingan"><svg class="ic">
+                            <use href="#plus" />
+                        </svg><span class="lb">Post</span></button>
+                    <button class="it" aria-current="page" aria-label="Home"><svg class="ic">
+                            <use href="#house" />
+                        </svg><span class="lb">Home</span></button>
+                    <button class="it" aria-label="Search"><svg class="ic">
+                            <use href="#search" />
+                        </svg><span class="lb">Search</span></button>
+                    <button class="it oa" aria-label="Notifikasi"><svg class="ic">
+                            <use href="#bell" />
+                        </svg><span class="lb">Notifikasi</span><span class="bdg">3</span></button>
+                    <button class="it oa" aria-label="Profil"><svg class="ic">
+                            <use href="#user" />
+                        </svg><span class="lb">Profil</span></button>
+                    <button class="it oa" aria-label="Pengaturan"><svg class="ic">
+                            <use href="#settings" />
+                        </svg><span class="lb">Pengaturan</span></button>
+                    <div class="grow"></div>
+                    <button class="it og" aria-label="Masuk"><svg class="ic">
+                            <use href="#login" />
+                        </svg><span class="lb">Masuk</span></button>
+                    <button class="it og" aria-label="Daftar" style="background:var(--hi);color:var(--on-hi)"><svg
+                            class="ic">
+                            <use href="#uplus" />
+                        </svg><span class="lb">Daftar</span></button>
+                    <button class="it" aria-label="Tema" onclick="tt()"><svg class="ic">
+                            <use href="#moon" />
+                        </svg><span class="lb">Tema</span></button>
+                </aside>
+                <div class="main">
+                    <div class="cols" style="padding-top:0">
+                        <div class="lrail">
+                            <div class="card" style="margin-top:20px;padding:0;overflow:hidden">
+                                <div class="oa">
+                                    <div style="height:56px;background:var(--soft)"></div>
+                                    <div style="padding:0 16px 16px;margin-top:-28px">
+                                        <div class="av" style="width:56px;height:56px;border:3px solid var(--surface)">
+                                            AE</div>
+                                        <div class="fh" style="font-size:20px;font-weight:700;margin-top:6px">Ari El
+                                        </div>
+                                        <p style="margin:2px 0 10px;color:var(--muted);font-size:14px">#IF · Universitas
+                                            Multi Data Palembang</p><button class="btn sm o"
+                                            style="height:32px;font-size:14px">Lihat profil</button>
+                                    </div>
+                                </div>
+                                <div class="og" style="padding:16px">
+                                    <div class="fh" style="font-size:20px;font-weight:700">Gabung MDP ExPo</div>
+                                    <p style="color:var(--muted);font-size:14px;margin:6px 0 12px">Lihat karya mahasiswa
+                                        MDP dan simpan favoritmu.</p><button class="btn sm"
+                                        style="background:var(--alt);color:var(--on-alt)">Daftar</button> <button
+                                        class="btn sm o">Masuk</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tl" id="tl"></div>
+                        <div class="rail">
+                            <div class="card" style="margin-top:20px">
+                                <div class="fh" style="font-size:20px;font-weight:700;margin-bottom:10px">Jelajahi prodi
+                                </div>
+                                <div class="tg" id="pr"></div><small style="color:var(--muted)">© 2026 MDP ExPo</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h2>Phone: header dan tab bar ikon</h2>
+        <p class="sub">Gaya Instagram. Tombol + di kiri hanya untuk Internal.</p>
+        <div class="ph">
+            <div class="mh">
+                <div><button class="gh oi" aria-label="Buat postingan"><svg class="ic">
+                            <use href="#plus" />
+                        </svg></button><span class="sp oe"></span></div>
+                <div class="fh" style="font-weight:800;font-size:20px;gap:8px;width:auto"><span class="sq"
+                        style="width:28px;height:28px"><svg class="ic" style="width:18px;height:18px">
+                            <use href="#layers" />
+                        </svg></span>MDP ExPo</div>
+                <div><button class="gh oa" aria-label="Notifikasi"><svg class="ic">
+                            <use href="#bell" />
+                        </svg></button><button class="gh oa" aria-label="Pengaturan"><svg class="ic">
+                            <use href="#settings" />
+                        </svg></button></div>
+            </div>
+            <div class="sc" id="phs"></div>
+            <nav class="tb" aria-label="Menu utama"><a aria-current="page" aria-label="Home"><svg class="ic">
+                        <use href="#house" />
+                    </svg></a><a aria-label="Search"><svg class="ic">
+                        <use href="#search" />
+                    </svg></a><a class="oa" aria-label="Profil"><span class="av sm">AE</span></a></nav>
+        </div>
+
+        <h2>Search: Explore masonry</h2>
+        <p class="sub">Tile ditempatkan di kolom terpendek. Arahkan kursor ke tile untuk melihat judul dan hitungan.</p>
+        <div class="sr">
+            <div class="pill" style="width:100%"><svg class="ic">
+                    <use href="#search" />
+                </svg>Cari judul atau tag</div>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+            <div class="seg"><button aria-pressed="true">Semua</button><button aria-pressed="false">App</button><button
+                    aria-pressed="false">Foto</button><button aria-pressed="false">Video</button><button
+                    aria-pressed="false">Paper</button></div>
+        </div>
+        <div class="mas" id="mas"></div>
+
+        <h2>Profile: LinkedIn + X + Instagram</h2>
+        <p class="sub">Banner tetap, avatar menimpa banner, tab ikon dengan garis bawah, postingan tersemat di atas.</p>
+        <div class="frame" style="max-width:600px;margin:0 auto">
+            <div class="ban"></div>
+            <div class="ph0">
+                <div class="av xl">AE</div><button class="btn sm o oi" style="margin-bottom:8px">Edit profil</button>
+            </div>
+            <div class="pf">
+                <h3>Ari El</h3>
+                <p>#IF · Universitas Multi Data Palembang</p>
+                <p class="bio">Suka bikin web dan game kecil. Lagi belajar Laravel.</p>
+                <p>Bergabung Juni 2023 · <b style="color:var(--text)">12</b> Postingan · <b
+                        style="color:var(--text)">3</b> Kolaborasi</p>
+            </div>
+            <div class="ptabs" role="tablist"><button role="tab" aria-selected="true" aria-label="Postingan"
+                    title="Postingan"><svg class="ic">
+                        <use href="#list" />
+                    </svg></button><button role="tab" aria-selected="false" aria-label="Tersimpan"
+                    title="Tersimpan"><svg class="ic">
+                        <use href="#mark" />
+                    </svg></button><button role="tab" aria-selected="false" aria-label="Kolaborasi"
+                    title="Kolaborasi"><svg class="ic">
+                        <use href="#users" />
+                    </svg></button></div>
+            <div id="pp"></div>
+        </div>
+
+        <h2>Composer: dialog posting</h2>
+        <p class="sub">Mirip composer X. Tanpa pilihan tipe (tipe ditentukan otomatis dari lampiran dan link). Tombol AI
+            hanya membuat draf, kamu yang menekan Posting.</p>
+        <div class="dlg">
+            <div style="display:flex;align-items:center"><button class="gh" aria-label="Tutup"><svg class="ic">
+                        <use href="#x" />
+                    </svg></button></div>
+            <div style="display:flex;gap:12px">
+                <div class="av">AE</div>
+                <div style="flex:1;min-width:0"><span class="b alt" style="margin-bottom:6px"
+                        title="Tipe ditentukan otomatis"><svg class="ic">
+                            <use href="#app" />
+                        </svg>App</span><input placeholder="Judul" value="Portal Absensi MDP"
+                        aria-label="Judul"><textarea placeholder="Bagikan proyekmu…"
+                        aria-label="Deskripsi">Aplikasi absensi sederhana untuk kelas. Kode ada di GitHub.</textarea>
+                    <div class="lk" style="margin-top:8px"><span class="sq"><svg class="ic">
+                                <use href="#branch" />
+                            </svg></span>
+                        <div><b>Repo GitHub</b><small>https://github.com/senkoism/tamarin</small></div>
+                    </div>
+                </div>
+            </div>
+            <div class="tools"><button class="gh" aria-label="Lampirkan"><svg class="ic">
+                        <use href="#clip" />
+                    </svg></button><button class="gh" aria-label="Repo"><svg class="ic">
+                        <use href="#branch" />
+                    </svg></button><button class="gh" aria-label="Link proyek"><svg class="ic">
+                        <use href="#link" />
+                    </svg></button><button class="gh" aria-label="Tag"><svg class="ic">
+                        <use href="#hash" />
+                    </svg></button><button class="gh" aria-label="Kolaborator"><svg class="ic">
+                        <use href="#uplus" />
+                    </svg></button><button class="gh" aria-label="Buat draf dengan AI"
+                    style="background:var(--soft)"><svg class="ic">
+                        <use href="#spark" />
+                    </svg></button><span
+                    style="margin-left:auto;color:var(--muted);font-size:14px;margin-right:12px">58/1000</span><button
+                    class="btn">Posting</button></div>
+        </div>
+    </div>
+    <script>
+        var $ = function (i) { return document.getElementById(i) }, ic = function (n) { return '<svg class="ic"><use href="#' + n + '"/></svg>' };
+        var P = [
+            { n: 'Ari El', p: 'IF', t: '2 j', ti: 'Portal Absensi MDP', d: 'Aplikasi absensi sederhana untuk kelas. Kode di GitHub, demo sudah online.', ty: ['app', 'App'], tg: ['laravel', 'web'], l: [['branch', 'senkoism/tamarin', 'github.com/senkoism/tamarin'], ['link', 'absensi.vercel.app', 'https://absensi.vercel.app']], lk: 48, c: 5 },
+            { n: 'Dewi Sari', p: 'DKV', t: '5 j', ti: 'Poster Festival Budaya', d: 'Poster untuk tugas akhir semester. Feedback sangat diterima.', ty: ['photo', 'Foto'], tg: ['poster', 'ilustrasi'], m: 'img', lk: 132, c: 14 },
+            { n: 'Raka Putra', p: 'SI', t: '1 h', ti: 'Analisis Sistem Informasi Rumah Sakit', d: 'Paper hasil kolaborasi dengan dua teman satu kelompok.', ty: ['paper', 'Paper'], tg: ['paper', 'si'], m: 'pdf', lk: 20, c: 2 }];
+        function post(x, pin) { return '<article class="post"><div class="av">' + x.n.split(' ').map(function (w) { return w[0] }).join('') + '</div><div class="pb">' + (pin ? '<div class="pin">' + ic('pin') + 'Disematkan</div>' : '') + '<div class="hd"><b>' + x.n + '</b><span>#' + x.p + ' · ' + x.t + '</span><button class="gh oi" aria-label="Menu postingan">' + ic('dots') + '</button></div><div class="pt">' + x.ti + '</div><p class="pd">' + x.d + '</p><div class="tg"><span class="b alt">' + ic(x.ty[0] == 'app' ? 'app' : x.ty[0] == 'paper' ? 'file' : 'play') + x.ty[1] + '</span>' + x.tg.map(function (t) { return '<span class="b">#' + t + '</span>' }).join('') + '</div>' + (x.m == 'img' ? '<div class="media">' + ic('play') + '</div>' : '') + (x.m == 'pdf' ? '<div class="lk"><span class="sq">' + ic('file') + '</span><div><b>' + x.ti + '.pdf</b><small>PDF · Buka di tab baru</small></div></div>' : '') + (x.l || []).map(function (l) { return '<a class="lk" href="#" onclick="return false"><span class="sq">' + ic(l[0]) + '</span><div><b>' + l[1] + '</b><small>' + l[2] + '</small></div></a>' }).join('') + '<div class="act"><button aria-label="Komentar">' + ic('msg') + x.c + '</button><button class="on" aria-pressed="true" aria-label="Suka">' + ic('heart') + x.lk + '</button><button aria-label="Bagikan">' + ic('share') + '7</button><button class="r" aria-label="Simpan">' + ic('mark') + '</button></div></div></article>' }
+        var cm = '<div class="comp oi"><div class="av">AE</div><div class="pill">Bagikan proyekmu…<span style="margin-left:auto;display:flex;gap:10px">' + ic('file') + ic('branch') + ic('link') + '</span></div></div><div class="chips"><span class="b hi">Semua</span>' + ['SI', 'TE', 'DKV', 'IF', 'MJ', 'AK'].map(function (t) { return '<span class="b">#' + t + '</span>' }).join('') + '</div>';
+        $('tl').innerHTML = cm + P.map(function (x) { return post(x) }).join('');
+        $('phs').innerHTML = post(P[0]) + post(P[1]);
+        $('pp').innerHTML = post(P[0], 1) + post(P[2]);
+        $('pr').innerHTML = ['SI', 'TE', 'DKV', 'IF', 'MJ', 'AK'].map(function (t) { return '<span class="b">#' + t + '</span>' }).join('');
+        $('sw').innerHTML = ['#000000', '#0F2A4A', '#11488B', '#FF9200', '#F4D4AD', '#FAF9F6'].map(function (c) { return '<i style="background:' + c + '" title="' + c + '"></i>' }).join('');
+        var T = [[1, 'a', 'Poster Festival', 14, 3], [1.3, 'm', 'Sketsa UI', 9, 1], [.75, 'p', 'Paper SI RS', 4, 0], [1, 'v', 'Demo game', 32, 6], [1, 'f', 'Portal Absensi', 20, 2], [1.4, 'm', 'Foto kegiatan', 41, 8], [.8, 'm', 'Logo Kopi MDP', 18, 2], [1, 'f', 'Landing page UKM', 11, 1], [1.2, 'm', 'Maket kampus', 25, 4], [.75, 'p', 'Jurnal Jaringan', 6, 1]];
+        var bg = ['var(--hi)', 'var(--soft)', 'var(--alt)'];
+        function tile(t, i) {
+            var ar = t[0], tp = t[1], h = Math.round(200 / ar), fb = tp == 'f' || tp == 'p', st = 'aspect-ratio:' + (tp == 'p' ? '3/4' : ar) + ';';
+            st += fb ? 'background:var(--hi);color:var(--on-hi)' : 'background:' + bg[i % 3] + ';color:' + (i % 3 == 2 ? 'var(--on-alt)' : 'var(--text)');
+            var cor = tp == 'v' ? 'play' : tp == 'p' ? 'file' : tp == 'a' ? 'app' : tp == 'm' && i % 2 ? 'file' : '';
+            return '<a class="tile" href="#" onclick="return false" style="' + st + '" aria-label="' + t[2] + '">' + (fb ? ic(tp == 'p' ? 'file' : 'app').replace('class="ic"', 'class="ic" style="width:48px;height:48px"') + '<span class="fh" style="font-size:20px;font-weight:700">' + t[2] + '</span>' : '') + (cor ? '<span class="b alt">' + ic(cor) + '</span>' : '') + '<span class="ov"><b>' + t[2] + '</b><span>' + ic('heart') + t[3] + ' ' + ic('msg') + t[4] + '</span></span></a>'
+        }
+        function mas() {
+            var n = $('mas'), w = n.clientWidth, k = w < 560 ? 2 : w < 900 ? 3 : 4, c = [], h = []; for (var i = 0; i < k; i++) { c.push(''); h.push(0) }
+            T.forEach(function (t, i) { var m = h.indexOf(Math.min.apply(null, h)); c[m] += tile(t, i); h[m] += 1 / (t[1] == 'p' ? .75 : t[0]) });
+            n.innerHTML = c.map(function (x) { return '<div class="mc">' + x + '</div>' }).join('')
+        }
+        mas(); window.addEventListener('resize', mas);
+        $('tg').onclick = function () { var o = $('sb').classList.toggle('open'); this.setAttribute('aria-expanded', o); this.setAttribute('aria-label', o ? 'Ciutkan menu' : 'Perluas menu') };
+        document.querySelectorAll('#role button').forEach(function (b) { b.onclick = function () { document.body.dataset.role = b.dataset.r; document.querySelectorAll('#role button').forEach(function (x) { x.setAttribute('aria-pressed', x == b) }) } });
+        function tt() { var r = document.documentElement, d = r.dataset.theme ? r.dataset.theme == 'dark' : matchMedia('(prefers-color-scheme:dark)').matches; r.dataset.theme = d ? 'light' : 'dark' }
+        $('th').onclick = tt;
+        document.querySelectorAll('.ptabs button').forEach(function (b) { b.onclick = function () { document.querySelectorAll('.ptabs button').forEach(function (x) { x.setAttribute('aria-selected', x == b) }) } });
+        document.querySelectorAll('.seg:not(#role)').forEach(function (s) { s.querySelectorAll('button').forEach(function (b) { b.onclick = function () { s.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x == b) }) } }) });
+    </script>
+</body>
+
+</html>
