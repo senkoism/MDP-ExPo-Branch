@@ -1,0 +1,198 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #FAF9F6;
+  --surface: #FFFFFF;
+  --soft: rgba(244, 212, 173, 0.45);
+  --text: #0F2A4A;
+  --muted: #4B607C;
+  --line: rgba(15, 42, 74, 0.18);
+  --hi: #11488B;
+  --on-hi: #FAF9F6;
+  --alt: #FF9200;
+  --on-alt: #000000;
+  --ring: #11488B;
+  --shadow: 0 1px 2px rgba(15, 42, 74, 0.08), 0 8px 24px -12px rgba(15, 42, 74, 0.25);
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-pill: 999px;
+  --font-h: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  --font-b: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* shadcn/ui variable mappings */
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --primary: var(--hi);
+  --primary-foreground: var(--on-hi);
+  --secondary: var(--soft);
+  --secondary-foreground: var(--text);
+  --muted-bg: var(--soft);
+  --muted-foreground: var(--muted);
+  --accent: var(--alt);
+  --accent-foreground: var(--on-alt);
+  --border: var(--line);
+  --input: var(--line);
+  --radius: 12px;
+
+  color-scheme: light;
+}
+
+/* Dark: system preference, unless the user forced light */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #000000;
+    --surface: #0F2A4A;
+    --soft: rgba(244, 212, 173, 0.10);
+    --text: #FAF9F6;
+    --muted: #B4C1D3;
+    --line: rgba(250, 249, 246, 0.18);
+    --hi: #FF9200;
+    --on-hi: #000000;
+    --alt: #F4D4AD;
+    --on-alt: #000000;
+    --ring: #FF9200;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 24px -12px rgba(0, 0, 0, 0.8);
+    color-scheme: dark;
+  }
+}
+
+/* Dark: user forced dark */
+:root[data-theme="dark"] {
+  --bg: #000000;
+  --surface: #0F2A4A;
+  --soft: rgba(244, 212, 173, 0.10);
+  --text: #FAF9F6;
+  --muted: #B4C1D3;
+  --line: rgba(250, 249, 246, 0.18);
+  --hi: #FF9200;
+  --on-hi: #000000;
+  --alt: #F4D4AD;
+  --on-alt: #000000;
+  --ring: #FF9200;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 24px -12px rgba(0, 0, 0, 0.8);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-soft: var(--soft);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-primary: var(--hi);
+  --color-primary-foreground: var(--on-hi);
+  --color-accent: var(--alt);
+  --color-accent-foreground: var(--on-alt);
+  --color-ring: var(--ring);
+  --font-heading: var(--font-h);
+  --font-sans: var(--font-b);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-b);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--bg);
+    color: var(--text);
+    padding-top: env(safe-area-inset-top);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-heading {
+    font-family: var(--font-h);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+
+  /* Main region size container & responsive rail grid */
+  .main-region {
+    container-type: inline-size;
+  }
+
+
+  .shell-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 600px);
+    justify-content: center;
+    gap: 20px;
+  }
+
+
+    .shell-left-rail,
+    .shell-right-rail {
+      display: none;
+    }
+
+    @container (min-width: 940px) {
+      .shell-cols--with-right {
+        grid-template-columns: minmax(0, 600px) 280px;
+      }
+
+      .shell-right-rail {
+        display: block;
+      }
+    }
+
+
+      @container (min-width: 1200px) {
+        .shell-cols--with-both {
+          grid-template-columns: 240px minmax(0, 600px) 280px;
+        }
+
+        .shell-left-rail {
+          display: block;
+        }
+      }
+
+      @keyframes pop {
+        0% {
+          transform: scale(1);
+        }
+
+        50% {
+          transform: scale(1.35);
+        }
+
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      .animate-pop {
+        animation: pop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
