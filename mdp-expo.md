@@ -52,9 +52,9 @@ Scale: small student project. **Prefer simple, readable code over clever or scal
 
 | # | Feature | Acceptance criteria |
 |---|---|---|
-| F1 | **Auth** | Register, verify OTP (email), **resend OTP** (60s cooldown), login, logout. Passwords hashed with bcrypt. JWT for sessions. Only verified users can log in. |
+| F1 | **Auth** | Register, verify OTP (email), **resend OTP** (60s cooldown), login, logout. Passwords hashed with bcrypt. JWT for sessions. Only verified users can log in. Internal registrations also need an NPM from the student roster (§6). |
 | F2 | **Home (timeline)** | X-style timeline of **all posts uploaded by users**, newest first, loaded with a "load more" button. Each post is a `PostItem` row. Internal users see a composer trigger at the top. Has prodi tag filter chips. Pinned posts get no special treatment on Home. |
-| F3 | **Search (Explore)** | Instagram Explore style: centered search pill, type tabs, prodi chips, and a **masonry grid** of `PostTile`s showing other users' projects, photos, videos, and papers. Search by **tags and title** only, case-insensitive, partial match. An empty query shows the explore feed (all posts, newest first). Shows result count when a query or filter is active, and an empty-result state. Can combine with prodi tag chips. |
+| F3 | **Explore (Jelajahi)** | Instagram Explore style: centered search pill, type tabs, prodi chips, and a **masonry grid** of `PostTile`s showing other users' projects, photos, videos, and papers. Search by **tags and title** only, case-insensitive, partial match. An empty query shows the explore feed (all posts, newest first). Shows result count when a query or filter is active, and an empty-result state. Can combine with prodi tag chips. |
 | F4 | **Create / edit / delete post** | **Internal users only.** Done in the **Composer dialog** (§5), opened with the **`+` Post button**. No separate route. **The student does not pick a post type.** The type (`app`, `photo`, `video`, `paper`) is **derived automatically** (see `derivePostType` in §6). Fields: title, description (the post text), tags, optional GitHub repo URL, optional project/domain URL, optional media, optional collaborators. **A post needs a title, a description, and at least one of: media, repo URL, project URL** (a link-only post is valid). **Media rules:** one kind per post: 1 to 4 images, or 1 video, or 1 PDF. Files upload to Cloudinary. Only the owner can edit or delete. In edit mode the media is locked and the type is re-derived (§9). |
 | F5 | **Post Detail** | X-style thread view: expanded post, media, title, description, tags, author, collaborators, GitHub repo info (if public), project link, like/comment/share/save actions, comment box, and comments list. |
 | F6 | **Interactions** | **Like (toggle), comment, share (count).** Requires login. External users must register first. Guests get a login/register prompt. |
@@ -64,7 +64,7 @@ Scale: small student project. **Prefer simple, readable code over clever or scal
 | F10 | **AI draft (Gemini)** | Internal users click the AI button in the Composer, describe their project in a few sentences (the context), and the AI writes a **draft** (title, description, tags) into the form. The student reviews and edits it and **posts it themselves**. The AI never posts, saves, or edits a post by itself, and never attaches files or links. Fails gracefully if Gemini is down. |
 | F11 | **Collaboration** | Owner can tag **internal** users as collaborators on a post (picker searches internal users). Collaborators appear on Post Detail and in the **Collaboration tab** of their profile, and receive a notification. Plus GitHub repo info on Post Detail (see F5). |
 | F12 | **Pin a post** | An owner can pin **exactly 1** of their own posts to their profile. The pinned post shows first in the Posts tab with a "Disematkan" label. Pinning another post asks for confirmation and replaces the old pin. Owner can unpin. Deleting the pinned post clears the pin. |
-| F13 | **Settings** | `/settings` (logged-in users) with two tabs: **Profil** (edit name, bio, prodi, avatar) and **Akun** (email and role shown read-only, Logout button). Nothing else. |
+| F13 | **Settings** | `/settings` (logged-in users) with two tabs: **Profil** (edit name, bio, avatar; the prodi is shown read-only because it comes from the NPM) and **Akun** (email and role shown read-only, Logout button). Nothing else. |
 
 ### Prodi tags (fixed)
 `#SI` `#TE` `#DKV` `#IF` `#MJ` `#AK`
@@ -113,7 +113,7 @@ Posts are categorized per prodi using these tags. Free hashtags are allowed too,
 - External users must never get posting, editing, or pinning rights.
 - Only the post owner can edit, delete, or pin a post.
 - The Saved tab and `GET /saved` are private to the logged-in owner.
-- `prodi` can be set by internal users only.
+- `prodi` comes from the NPM and **can never be edited**.
 
 ---
 
@@ -130,7 +130,7 @@ Posts are categorized per prodi using these tags. Free hashtags are allowed too,
 
 ### Layout and navigation
 
-**Navigation items:** **Home · Search · Notifications · Profile · Settings**, plus the **`+` Post button** (internal view only). Saved is **not** a nav item (it is a profile tab). Guests see Home and Search plus Masuk/Daftar.
+**Navigation items:** **Beranda · Jelajahi · Notifikasi · Profil · Pengaturan**, plus the **`+` Posting button** (internal view only). Saved is **not** a nav item (it is a profile tab). Guests see Beranda and Jelajahi plus Masuk/Daftar. All labels are Indonesian (see "UI language and names").
 
 **Desktop and tablet (720px and up): `Sidebar`, Simponi style**
 - Left, full height, **icons only by default**. A toggle button at the top expands it to icon + label and collapses it back. Collapsed 72px, expanded 240px. The choice persists (`localStorage` key `mdp-sidebar`). The sidebar **pushes** the content area; it does not overlay it.
@@ -149,8 +149,8 @@ Posts are categorized per prodi using these tags. Free hashtags are allowed too,
 | 940px to 1199px | timeline + `RightRail` (`LeftRail` hidden) | timeline + `RightRail` |
 | below 940px | timeline only, max 600px, centered | timeline only |
 
-- **Notifications, Settings:** always one centered column, max 600px. **Search:** full-width Explore container. **Auth pages:** centered card, max 420px.
-- Rails use `position: sticky; top: 20px`. Sub-page title bars (Post Detail, Notifications, Settings) are sticky at `top: 0` (desktop) or under the `MobileHeader` (phone).
+- **Notifications, Settings:** always one centered column, max 600px. **Explore:** full-width container. **Auth pages:** centered card, max 420px.
+- Rails use `position: sticky; top: 20px`. Sub-page title bars use the `PageHeader` component (Post Detail, Notifications, Settings): sticky at `top: 0` on desktop and directly under the `MobileHeader` on phones, never overlapping it.
 - **Timeline column (720px and up):** `1px --line` border on the left and right, no radius, no shadow. Rows are separated by `1px --line`. On phones the column is full width with no side borders.
 
 No page mockups are provided, so build every layout from the components in the design system below. Keep layouts simple, consistent, and responsive.
@@ -158,10 +158,10 @@ No page mockups are provided, so build every layout from the components in the d
 | # | Screen | Route | Access | Layout | Required elements |
 |---|---|---|---|---|---|
 | 1 | **Login** | `/login` | public | auth card | Email, password, Login button, link to Register |
-| 2 | **Register** | `/register` | public | auth card | Name, email, password (min. 8), Register button, link to Login |
+| 2 | **Register** | `/register` | public | auth card | Name, email, password (min. 8), **NPM (appears only when the email domain is internal)**, Register button, link to Login |
 | 3 | **Verify OTP** | `/verify-otp` | public | auth card | OTP input, Verify button, **Resend OTP** with cooldown timer |
 | 4 | **Home** | `/` | public | timeline + rails | Composer trigger (internal only), prodi tag chips, timeline of `PostItem` rows, load more, empty state |
-| 5 | **Search** | `/search` | public | Explore | Search pill, type tabs, prodi chips, result count, `MasonryGrid` of `PostTile`, load more, empty state |
+| 5 | **Explore** | `/explore` | public | Explore | Search pill, type tabs, prodi chips, result count, `MasonryGrid` of `PostTile`, load more, empty state |
 | 6 | **Post Detail** | `/post/:id` | public | timeline + right rail | Back bar, expanded post, collaborators, GitHub repo info, link cards, actions, comment box, comments |
 | 7 | **Notifications** | `/notifications` | auth | one column | Notification list, mark read, mark all read, empty state |
 | 8 | **Profile** | `/profile/:id` | public | timeline + right rail | `ProfileHeader`, `ProfileTabs`, tab content (Posts, Saved, Collaboration) |
@@ -170,6 +170,22 @@ No page mockups are provided, so build every layout from the components in the d
 **Composer (create + edit post) is a dialog, not a route.** It opens from the `+` button (sidebar on desktop/tablet, `MobileHeader` on phones), the Home composer trigger, and "Edit" in a post's menu. See "Screen specs".
 
 **Removed from the previous version. Do not recreate:** `/post/new`, `/post/:id/edit`, `/saved`, `/profile/edit`.
+
+### UI language and names
+
+**All user-visible text is Indonesian**: menus, buttons, tabs, labels, placeholders, toasts, dialogs, empty states, error messages, `aria-label`s, `title`s, and the temporary dev role switch. Keep every string in one constants file; **no hard-coded text in components**. Exceptions: the brand "MDP ExPo", the word "Paper", and the hashtag codes (`#SI`, ...). Code, identifiers, and comments stay English. Where this guide writes an English name for a screen or nav item (Home, Search, ...), the UI label is the Indonesian one below.
+
+| Route | Page file (no "Page" suffix) | Nav label (sidebar, tab bar) |
+|---|---|---|
+| `/` | `Home.tsx` | Beranda |
+| `/explore` | `Explore.tsx` | Jelajahi |
+| `/post/:id` | `PostDetail.tsx` | (title "Postingan") |
+| `/notifications` | `Notifications.tsx` | Notifikasi |
+| `/profile/:id` | `Profile.tsx` | Profil |
+| `/settings` | `Settings.tsx` | Pengaturan |
+| `/login`, `/register`, `/verify-otp` | `Login.tsx`, `Register.tsx`, `VerifyOtp.tsx` | Masuk, Daftar |
+
+**Search was renamed to Explore.** The old `/search` route no longer exists. (The backend endpoint `GET /posts/search` keeps its name because it searches.) Other labels: the `+` button "Posting"; theme "Tema" (Terang / Gelap); roles "Internal", "Eksternal", "Tamu" (guest); post types "Aplikasi", "Foto", "Video", "Paper"; sidebar toggle "Perluas menu" / "Ciutkan menu". If a page name clashes with a Lucide icon (`Home`, `Settings`), import the icon under another name (`HomeIcon`, `SettingsIcon`).
 
 ### Views by role (Internal, External, Guest)
 
@@ -184,13 +200,13 @@ One app, one set of routes. The UI adapts to a `viewRole` (`internal` | `externa
 | Composer: AI draft, collaborator picker | ✅ | ❌ | ❌ |
 | Can be tagged as collaborator, can pin | ✅ | ❌ | ❌ |
 | Notifications (bell) | ✅ | ✅ | ❌ |
-| Sidebar items | Post, Home, Search, Notifications, Profile, Settings | Home, Search, Notifications, Profile, Settings | Home, Search, Masuk, Daftar |
-| Phone `TabBar` | Home, Search, Profile | Home, Search, Profile | Home, Search |
+| Sidebar items | Posting, Beranda, Jelajahi, Notifikasi, Profil, Pengaturan | Beranda, Jelajahi, Notifikasi, Profil, Pengaturan | Beranda, Jelajahi, Masuk, Daftar |
+| Phone `TabBar` | Beranda, Jelajahi, Profil | Beranda, Jelajahi, Profil | Beranda, Jelajahi |
 | `LeftRail` card | MiniProfileCard | MiniProfileCard | JoinCard |
 | Own profile tabs | Posts, Saved, Collaboration | Saved only | n/a |
 | Someone else's profile tabs | internal user: Posts, Collaboration | external user: no tabs, `EmptyState` "Pengguna eksternal belum memiliki postingan" | same as logged in |
 | Profile headline | `#PRODI · Universitas Multi Data Palembang` | "Pengunjung eksternal" | n/a |
-| Settings (`/settings`) | Profil (name, bio, prodi, avatar) + Akun | Profil (name, bio, avatar, **no prodi**) + Akun | redirect to `/login` |
+| Settings (`/settings`) | Profil (name, bio, avatar; prodi **read-only** from the NPM) + Akun (with NPM) | Profil (name, bio, avatar, no prodi row) + Akun | redirect to `/login` |
 | Settings > Akun role label | "Internal" | "Eksternal" | n/a |
 
 ### Design system (source: `design/MDP_ExPo_UI_Kit.html`)
@@ -225,6 +241,8 @@ The same six colors do different jobs in each theme.
 | `--alt` | **Accent** (secondary button, badge, avatar) | `#FF9200` | `#F4D4AD` |
 | `--on-alt` | Text/icon on accent | `#000000` | `#000000` |
 | `--ring` | Focus ring | `#11488B` | `#FF9200` |
+| `--ok` / `--on-ok` | **Green**, only for the "Ya" button of `ConfirmDialog` (proposed values, the owner may change them) | `#157F3B` / `#FAF9F6` | `#4ADE80` / `#000000` |
+| `--bad` / `--on-bad` | **Red**, only for the "Tidak" button of `ConfirmDialog` (proposed values) | `#C62828` / `#FAF9F6` | `#FF6B6B` / `#000000` |
 | `--shadow` | Card and tab bar shadow | `0 1px 2px rgba(15,42,74,.08), 0 8px 24px -12px rgba(15,42,74,.25)` | `0 1px 2px rgba(0,0,0,.5), 0 8px 24px -12px rgba(0,0,0,.8)` |
 
 Put these tokens in `client/src/index.css`. Keep the token names above so the code can be compared with the kit.
@@ -236,6 +254,7 @@ Put these tokens in `client/src/index.css`. Keep the token names above so the co
   --hi: #11488B;  --on-hi: #FAF9F6;
   --alt: #FF9200; --on-alt: #000000;
   --ring: #11488B;
+  --ok: #157F3B;  --on-ok: #FAF9F6;  --bad: #C62828;  --on-bad: #FAF9F6;
   --shadow: 0 1px 2px rgba(15,42,74,.08), 0 8px 24px -12px rgba(15,42,74,.25);
   --r-sm: 8px;  --r-md: 12px;  --r-pill: 999px;
   --font-h: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
@@ -249,6 +268,7 @@ Put these tokens in `client/src/index.css`. Keep the token names above so the co
     --text: #FAF9F6;  --muted: #B4C1D3;  --line: rgba(250,249,246,.18);
     --hi: #FF9200;  --on-hi: #000000;  --alt: #F4D4AD;  --on-alt: #000000;
     --ring: #FF9200;
+  --ok: #4ADE80;  --on-ok: #000000;  --bad: #FF6B6B;  --on-bad: #000000;
     --shadow: 0 1px 2px rgba(0,0,0,.5), 0 8px 24px -12px rgba(0,0,0,.8);
     color-scheme: dark;
   }
@@ -259,6 +279,7 @@ Put these tokens in `client/src/index.css`. Keep the token names above so the co
   --text: #FAF9F6;  --muted: #B4C1D3;  --line: rgba(250,249,246,.18);
   --hi: #FF9200;  --on-hi: #000000;  --alt: #F4D4AD;  --on-alt: #000000;
   --ring: #FF9200;
+  --ok: #4ADE80;  --on-ok: #000000;  --bad: #FF6B6B;  --on-bad: #000000;
   --shadow: 0 1px 2px rgba(0,0,0,.5), 0 8px 24px -12px rgba(0,0,0,.8);
   color-scheme: dark;
 }
@@ -266,7 +287,7 @@ Put these tokens in `client/src/index.css`. Keep the token names above so the co
 
 **Wiring rules**
 - The theme is the `data-theme="light" | "dark"` attribute on `<html>`. With no saved choice, follow the system preference.
-- Expose the tokens to Tailwind as semantic colors: `bg`, `surface`, `soft`, `text`, `muted`, `line`, `primary` (`var(--hi)`), `primary-foreground` (`var(--on-hi)`), `accent` (`var(--alt)`), `accent-foreground` (`var(--on-alt)`), `ring`. (Tailwind v3: `theme.extend.colors`. Tailwind v4: `@theme inline`.)
+- Expose the tokens to Tailwind as semantic colors: `bg`, `surface`, `soft`, `text`, `muted`, `line`, `primary` (`var(--hi)`), `primary-foreground` (`var(--on-hi)`), `accent` (`var(--alt)`), `accent-foreground` (`var(--on-alt)`), `ring`, `ok` / `ok-foreground`, `bad` / `bad-foreground`. (Tailwind v3: `theme.extend.colors`. Tailwind v4: `@theme inline`.)
 - Map the shadcn/ui variables to the kit tokens so every shadcn component follows the theme:
 
 | shadcn variable | Kit token |
@@ -285,7 +306,7 @@ Put these tokens in `client/src/index.css`. Keep the token names above so the co
 | `--radius` | `12px` |
 
 - **No hard-coded colors inside pages or components.** Use the tokens only.
-- **Destructive/error color is not in the kit.** Do not add a new color. Show destructive actions (delete post, delete comment) as an outline button plus a confirmation dialog, and ask the owner for a danger color (see §9).
+- **Green and red exist only for confirmations.** `--ok` (green) and `--bad` (red) are used **only** by the buttons of `ConfirmDialog` ("Ya" = green, "Tidak" = red). Nowhere else (no red error banners, no green success text). Destructive actions (delete post, delete comment) stay outline buttons that open a `ConfirmDialog`. No other new colors.
 
 #### Typography
 
@@ -304,7 +325,7 @@ Sizes: page title `clamp(36px, 6vw, 60px)`, section title `26px`, card title `20
 - **Mobile:** `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">` and respect `env(safe-area-inset-top/bottom)`.
 
 #### Icons
-Use **Lucide** (`lucide-react`), `20px`, stroke width `2`. Icons used in the kit: `layers` (brand mark), `house`, `compass`/`search`, `bookmark`, `user`, `heart`, `message-circle`, `share-2`, `bell`, `plus`, `check`, `download`, `settings`, `mail`, `star`, `moon`, `sun`, `arrow-right`. Post type fallback icons (derived, not in the kit): `app` → `app-window`, `photo` → `image`, `video` → `video`, `paper` → `file-text`. Other derived icons: `arrow-left`, `x`, `ellipsis`, `pin`, `paperclip`, `git-branch` (repo), `link` (project), `external-link`, `hash`, `user-plus`, `sparkles` (AI), `play`, `images`, `layout-list`, `users`, `calendar`. **Do not use brand icons** (no GitHub/Instagram/X logos). If a Lucide name does not exist in the installed version, pick the closest icon and report it. Icon-only buttons must have an `aria-label`.
+Use **Lucide** (`lucide-react`), `20px`, stroke width `2`. Icons used in the kit: `layers` (brand mark), `house`, `compass`/`search`, `bookmark`, `user`, `heart`, `message-circle`, `share-2`, `bell`, `plus`, `check`, `download`, `settings`, `mail`, `star`, `moon`, `sun`, `arrow-right`. Post type fallback icons (derived, not in the kit): `app` → `app-window`, `photo` → `image`, `video` → `video`, `paper` → `file-text`. Other derived icons: `arrow-left`, `x`, `ellipsis`, `pin`, `paperclip`, `git-branch` (repo), `link` (project), `external-link`, `hash`, `user-plus`, `sparkles` (AI), `play`, `images`, `layout-list`, `users`, `calendar`, `check-check`. **Do not use brand icons** (no GitHub/Instagram/X logos). If a Lucide name does not exist in the installed version, pick the closest icon and report it. Icon-only buttons must have an `aria-label`.
 
 #### Components (build once, reuse everywhere)
 
@@ -318,17 +339,19 @@ Use **Lucide** (`lucide-react`), `20px`, stroke width `2`. Icons used in the kit
 | **Badge** | `components/ui/badge.tsx` | Pill, height 26px, 13px 600. Variants: `hi`, `alt`, `soft` (soft has a `--line` border). Optional 14px icon. Use `alt` for post type on the card media, `soft` for tags. |
 | **TagChip** (derived) | `components/TagChip.tsx` | Selectable prodi/hashtag chip. Off: `Badge soft`. On: `Badge hi`. Used for the prodi filter on Home and Search. |
 | **UserAvatar** | `components/UserAvatar.tsx` | Circle, `--alt` background, `--on-alt` initials in Bricolage Grotesque 700. Shows the avatar image when `avatarUrl` exists. Sizes: `sm` 32px, `md` 44px (default, timeline), `lg` 56px (mini-profile card), `xl` 96px phone / 120px ≥720px (profile header). Optional status dot. |
-| **PostItem** (derived, X style) | `components/PostItem.tsx` | Timeline row, **not a card**: padding `16px 20px`, bottom border `1px --line`, hover `--soft`, no shadow. `UserAvatar md` on the left, content column on the right (12px gap). **Optional label line** (profile only, pinned): `pin` icon 14px + "Disematkan", muted 13px. **Header line:** author name (DM Sans 600 15px), `#PRODI` muted 14px, "·", relative time (muted; use `Intl.RelativeTimeFormat('id')`), and on the far right an `ellipsis` ghost icon button with a dropdown **for the owner only** (Edit, Sematkan/Lepas sematan, Hapus; Hapus uses outline + confirmation dialog). **Body, in order:** title (Bricolage 20px) → description (DM Sans 16px/1.55, `white-space: pre-wrap`, clamped to 6 lines with a "Selengkapnya" link to Post Detail) → tags row (`Badge alt` with the type icon and label first, then `Badge soft` tags that link to `/search?tags=`) → media → `LinkCard`s (repo, then project) → action row. **Media:** 1 image = full width, max-height 420px; 2 images = 2 columns; 3 to 4 images = 2x2 grid; radius 16px, `1px --line` border, `object-fit: cover`. Video = `<video controls preload="metadata">`. Paper = a `LinkCard`-style row with `file-text` icon, title, "PDF" and opens the file in a new tab. Every media has a fallback (`--hi` background + 48px type icon). **Action row** (`ActionButton bare`): comment (count, goes to Post Detail), like (`heart`, count), share (`share-2`, count), and save (`bookmark`, pushed to the right). The title is a real `Link` to `/post/:id`; clicking empty row space also navigates (mouse only). Description and all user text render as **plain text, never as HTML**. |
+| **PostItem** (derived, X style) | `components/PostItem.tsx` | Timeline row, **not a card**: padding `16px 20px`, bottom border `1px --line`, hover `--soft`, no shadow. `UserAvatar md` on the left, content column on the right (12px gap). **Optional label line** (profile only, pinned): `pin` icon 14px + "Disematkan", muted 13px. **Header line:** author name (DM Sans 600 15px), `#PRODI` muted 14px, "·", relative time (muted; use `Intl.RelativeTimeFormat('id')`), and on the far right an `ellipsis` ghost icon button with a dropdown **for the owner only** (Edit, Sematkan/Lepas sematan, Hapus; Hapus uses outline + `ConfirmDialog`). **Body, in order:** title (Bricolage 20px) → description (DM Sans 16px/1.55, `white-space: pre-wrap`, clamped to 6 lines with a "Selengkapnya" link to Post Detail) → tags row (`Badge alt` with the type icon and label first, then `Badge soft` tags that link to `/explore?tags=`) → media → `LinkCard`s (repo, then project) → action row. **Media:** 1 image = full width, max-height 420px; 2 images = 2 columns; 3 to 4 images = 2x2 grid; radius 16px, `1px --line` border, `object-fit: cover`. Video = `<video controls preload="metadata">`. Paper = a `LinkCard`-style row with `file-text` icon, title, "PDF" and opens the file in a new tab. Every media has a fallback (`--hi` background + 48px type icon). **Action row** (`ActionButton bare`): comment (count, goes to Post Detail), like (`heart`, count), share (`share-2`, count), and save (`bookmark`, pushed to the right). The title is a real `Link` to `/post/:id`; clicking empty row space also navigates (mouse only). Description and all user text render as **plain text, never as HTML**. |
 | **PostTile** (derived, Instagram style) | `components/PostTile.tsx` | Borderless link tile for the masonry grid, radius `12px`, overflow hidden. **Cover:** first image, `object-fit: cover`, `aspect-ratio` = media width / height **clamped to 0.6 to 1.5** (unknown = 1). Video with no poster uses the Cloudinary video URL with a `.jpg` extension. **Fallback (no image, e.g. link-only `app` or `paper`):** `--hi` background, `--on-hi` text, type icon 48px, title in Bricolage 20px clamped to 4 lines, padding 16px; aspect `1 / 1` for `app` and `3 / 4` for `paper`. **Corner icon** (top-right, 8px inset, `Badge alt` icon-only): video → `play`, 2+ images → `images`, paper → `file-text`, `app` → `app-window`, single photo → none. **Hover/focus-visible overlay (desktop):** background `color-mix(in srgb, var(--bg) 85%, transparent)`, title (Bricolage 16px, 2 lines), and `heart` + `message-circle` counts. No overlay on touch. Whole tile is a `Link` to `/post/:id` with `aria-label` = title. |
 | **MasonryGrid** | `components/MasonryGrid.tsx` | Generic, **no masonry package**. Columns depend on the **grid container's own width** (use `ResizeObserver`, not the viewport, because the sidebar changes the available width): **2** below 560px, **3** from 560px to 899px, **4** from 900px. Gap `8px`. Items are placed **in order, each into the currently shortest column**, using an estimated height of `1 / aspect` (`getAspect(item)` prop, same clamp as `PostTile`). Appending a page must not move earlier items. Each column is a flex column. |
 | **LinkCard** (derived) | `components/LinkCard.tsx` | Whole card is an `<a target="_blank" rel="noopener noreferrer">`. Border `1px --line`, radius 16px, padding 12px, surface background. Left: 36px rounded `--soft` square with an icon (`git-branch` for repo, `link` for project). Middle: primary line (repo = `owner/name`, project = hostname) 15px 600, secondary line = URL, muted 14px, truncated. Right: `external-link` icon 16px. **No network call** (no API, no scraping). The richer GitHub info (stars, forks, language, description, updated) shows only on Post Detail. |
-| **Sidebar** (≥720px, Simponi style) | `components/Sidebar.tsx` | Left, full viewport height (`position: sticky; top: 0; height: 100dvh`), bg `--surface`, `1px --line` right border, padding 12px. **Collapsed (default) 72px, expanded 240px**, width transition `.2s` (none with reduced motion). State in `localStorage` key `mdp-sidebar` (`collapsed` \| `expanded`), wrapped in try/catch. It pushes the main region. **Top row:** collapsed = only the toggle (ghost icon button, `panel-left-open`, `aria-label` "Perluas menu"); expanded = brand (`layers` icon in a 32px rounded `--hi` square + "MDP ExPo", Bricolage 800 20px) and the toggle (`panel-left-close`, "Ciutkan menu"). The toggle has `aria-expanded`. **Items:** rows 48px high, radius 12px, icon 20px, label DM Sans 600 15px. Collapsed = icon centered, label hidden visually, each item keeps `aria-label` and `title`. Hover `--soft`. Active (`aria-current="page"`) = `--hi` background with `--on-hi` (like Simponi's filled active item). **Order:** `+` **Post** (internal only; `Button accent`, icon `plus`, label "Post"; a 48px square when collapsed) → Home (`house`) → Search (`search`) → Notifications (`bell`, unread `Badge alt`: on the icon's corner when collapsed, at the row end when expanded) → Profile (`user`, to own profile) → Settings (`settings`). **Footer** (pushed to the bottom): optional `ThemeToggle`. **Guests:** only Home and Search, and in the footer "Masuk" (`log-in`, outline) and "Daftar" (`user-plus`, primary). |
+| **Sidebar** (≥720px, Simponi style) | `components/Sidebar.tsx` | Left, full viewport height (`position: sticky; top: 0; height: 100dvh`), bg `--surface`, `1px --line` right border, padding 12px. **Collapsed (default) 72px, expanded 240px**, width transition `.2s` (none with reduced motion). State in `localStorage` key `mdp-sidebar` (`collapsed` \| `expanded`), wrapped in try/catch. It pushes the main region. **Top row:** collapsed = only the toggle (ghost icon button, `panel-left-open`, `aria-label` "Perluas menu"); expanded = brand (`layers` icon in a 32px rounded `--hi` square + "MDP ExPo", Bricolage 800 20px) and the toggle (`panel-left-close`, "Ciutkan menu"). The toggle has `aria-expanded`. **Items:** rows 48px high, radius 12px, icon 20px, label DM Sans 600 15px. Collapsed = icon centered, label hidden visually, each item keeps `aria-label` and `title`. Hover `--soft`. Active (`aria-current="page"`) = `--hi` background with `--on-hi` (like Simponi's filled active item). **Order:** `+` **Post** (internal only; `Button accent`, icon `plus`, label "Posting"; a 48px square when collapsed) → Beranda (`house`) → Jelajahi (`search`) → Notifikasi (`bell`, unread `Badge alt`: on the icon's corner when collapsed, at the row end when expanded) → Profil (`user`, to own profile) → Pengaturan (`settings`). **Footer** (pushed to the bottom): optional `ThemeToggle`. **Guests:** only Beranda and Jelajahi, and in the footer "Masuk" (`log-in`, outline) and "Daftar" (`user-plus`, primary). |
 | **MobileHeader** (phone) | `components/MobileHeader.tsx` | Below 720px only. Sticky top, height 56px, bg `--bg`, `1px --line` bottom border, side padding 12px, respects `env(safe-area-inset-top)`. Three zones. **Left:** `plus` ghost icon button (`aria-label` "Buat postingan", opens the Composer), **internal only**; otherwise an empty 44px spacer so the brand stays centered. **Center:** brand (`layers` icon in a 28px rounded `--hi` square + "MDP ExPo", Bricolage 800 20px). **Right:** bell (ghost icon, unread `Badge alt`) and settings gear (`settings`, to `/settings`). **Guests:** brand on the left, `Button ghost sm` "Masuk" and `Button primary sm` "Daftar" on the right (no `+`, bell, or gear). |
-| **TabBar** (phone, Instagram style) | `components/TabBar.tsx` | Below 720px only. A **flush bottom bar**, not floating: full width, bg `--bg`, `1px --line` top border, height 56px plus `env(safe-area-inset-bottom)`, equal columns. **Icons only** (Lucide **24px**, the one exception to the 20px rule, for touch size), each with an `aria-label`, no text labels. Items: **Home** (`house`), **Search** (`search`), **Profile** (`UserAvatar sm`, 32px). Active (`aria-current="page"`): the icon sits in a `--hi` pill with `--on-hi`; the avatar gets a 2px `--hi` ring. **Guests:** Home and Search only. |
+| **TabBar** (phone, Instagram style) | `components/TabBar.tsx` | Below 720px only. A **flush bottom bar**, not floating: full width, bg `--bg`, `1px --line` top border, height 56px plus `env(safe-area-inset-bottom)`, equal columns. **Icons only** (Lucide **24px**, the one exception to the 20px rule, for touch size), each with an `aria-label`, no text labels. Items: **Beranda** (`house`), **Jelajahi** (`search`), **Profil** (`UserAvatar sm`, 32px). Active (`aria-current="page"`): the icon sits in a `--hi` pill with `--on-hi`; the avatar gets a 2px `--hi` ring. **Guests:** Beranda and Jelajahi only. |
 | **LeftRail** | `components/LeftRail.tsx` | Home only, when the main region is 1200px or wider. Logged in: **MiniProfileCard** (surface card, radius 16, `1px --line`, `--shadow`): 56px `--soft` strip on top, `UserAvatar lg` overlapping it, name (Bricolage 20px), headline (muted 14px), `Button ghost sm` "Lihat profil". Guest: **JoinCard** with title "Gabung MDP ExPo", one helper line, `Button accent` "Daftar" and `Button outline` "Masuk". No extra API calls (uses the `me` data). |
-| **RightRail** | `components/RightRail.tsx` | When the main region is 940px or wider, on Home, Post Detail, Profile. One card **"Jelajahi prodi"** with the six prodi `TagChip`s as links to `/search?tags=<code>`, then a small muted footer line "© 2026 MDP ExPo". Nothing else (no trends, no suggestions). |
+| **RightRail** | `components/RightRail.tsx` | When the main region is 940px or wider, on Home, Post Detail, Profile. One card **"Jelajahi prodi"** with the six prodi `TagChip`s as links to `/explore?tags=<code>`, then a small muted footer line "© 2026 MDP ExPo". Nothing else (no trends, no suggestions). |
 | **ProfileHeader** | `components/ProfileHeader.tsx` | **Banner:** height 120px phone / 160px ≥720px, `--soft` background, `1px --line` bottom border, not customizable. **Avatar:** `UserAvatar xl`, left aligned, overlapping the banner bottom by half, `4px` ring in `--bg`. **Top-right action:** owner = `Button outline sm` "Edit profil" (to `/settings`); visitors = nothing (no Follow, no Message). **Then:** name (Bricolage 800 26px), headline (muted 15px: internal = `#PRODI · Universitas Multi Data Palembang`, prodi omitted if empty; external = "Pengunjung eksternal"), meta row with `calendar` icon "Bergabung <bulan tahun>" (muted 14px), counts line "**12** Postingan · **3** Kolaborasi", then bio (16px, `pre-wrap`, plain text). |
 | **ProfileTabs** (derived, Instagram style) | `components/ProfileTabs.tsx` | Full-width bar, equal columns, height 48px, `1px --line` bottom border. **Icon-only** (Lucide 20px) with `aria-label` and `title`, `role="tablist"` / `role="tab"` / `aria-selected`. Active: icon `--text` and a `2px --hi` underline on the bottom edge. Inactive: `--muted`, hover `--soft`. Order: **Posts** (`layout-list`), **Saved** (`bookmark`, **owner only**, hidden for visitors), **Collaboration** (`users`). Which tabs show depends on the role (see "Views by role"). |
+| **ConfirmDialog** (derived) | `components/ConfirmDialog.tsx` | shadcn `Dialog`, max width 400px, radius 16px, surface background, padding 20px. Title (Bricolage 20px) and one muted sentence. Two equal-width buttons, height 44px, radius 12px, font 600 15px, 12px gap: **"Tidak"** (`--bad` background, `--on-bad` text) on the left and **"Ya"** (`--ok` background, `--on-ok` text) on the right. Default focus is on "Tidak". Esc and outside click = "Tidak". Used for **every** confirmation: delete post, delete comment, replace the pinned post, overwrite text with an AI draft, close the Composer with unsaved input. Props: `title`, `description`, `onYes`, `onNo`. |
+| **PageHeader** (derived) | `components/PageHeader.tsx` | Title bar for Post Detail, Notifications, and Settings. A flex row, height 56px, side padding 16px, bg `--bg`, `1px --line` bottom border, `position: sticky`. `top: 0` from 720px; below 720px `top` equals the `MobileHeader` height (56px plus `env(safe-area-inset-top)`), with a lower `z-index` than the `MobileHeader`, so it never overlaps it. Left: optional `arrow-left` ghost icon button, then the title (Bricolage 20px, `flex: 1`, `min-width: 0`, truncates). Right: optional action, `flex-shrink: 0`. **Title and action never overlap** (the title truncates first). Notifications action: `Button ghost sm` "Tandai semua dibaca"; below 400px wide it becomes icon-only (`check-check`) with `aria-label` and `title`. Settings action on phones: the optional `ThemeToggle`. |
 | **Toast** | `components/ui/toast.tsx` | Fixed bottom center (24px above the safe area), background `--text`, text `--bg`, radius 12px, check icon, `role="status"`, hides after about 2s. Use for success messages ("Changes saved", "Link copied"). |
 | **ThemeToggle** (optional, last) | `components/ThemeToggle.tsx` | Ghost icon button, moon in light and sun in dark. Sets `data-theme` on `<html>` and saves `mdp-theme`. Wrap storage access in try/catch. |
 | **EmptyState** (derived) | `components/EmptyState.tsx` | Centered Lucide icon, title (Bricolage), muted helper text, optional primary `Button`. Built only from kit tokens. |
@@ -341,24 +364,25 @@ Use **Lucide** (`lucide-react`), `20px`, stroke width `2`. Icons used in the kit
 - Top of the timeline column: **composer trigger** for internal users (a `UserAvatar` + a read-only pill that says "Bagikan proyekmu…" + muted icons `image`, `file-text`, `git-branch`, `link`). Clicking anything opens the Composer dialog. It has **no Post button** of its own (the sidebar already has a `+` button). External users and guests do not see it.
 - Under it, a horizontally scrollable row of prodi `TagChip`s (single row, "Semua" first). Then `PostItem` rows, newest first, with a "Muat lebih banyak" button. Loading = skeleton rows. Empty = `EmptyState`.
 
-#### Search (`/search`)
-- Centered `SearchInput` pill (max 640px, `search` icon, placeholder "Cari judul atau tag"), debounced 300ms. Under it: type `Tabs` (All, App, Photo, Video, Paper) and prodi `TagChip`s (multi-select, matches **any** selected tag).
-- State lives in the URL: `/search?q=&tags=&type=`. Links from `TagChip`s elsewhere use this.
+#### Explore (`/explore`)
+- Centered `SearchInput` pill (max 640px, `search` icon, placeholder "Cari judul atau tag"), debounced 300ms. Under it: type `Tabs` (Semua, Aplikasi, Foto, Video, Paper) and prodi `TagChip`s (multi-select, matches **any** selected tag).
+- State lives in the URL: `/explore?q=&tags=&type=`. Links from `TagChip`s elsewhere use this.
 - Below: result count ("24 hasil") **only when a query or filter is active**, then the `MasonryGrid` of `PostTile`s, then "Muat lebih banyak". With no query and no filter it is the explore feed (all posts, newest first). Empty result = `EmptyState`.
 - No left or right rail on this page.
 
 #### Post Detail (`/post/:id`)
-- Sticky title bar: `arrow-left` ghost icon button + "Postingan" (Bricolage 20px).
+- `PageHeader` with `arrow-left` and the title "Postingan".
 - Post at full size, X-thread style: author block (avatar, name, `#PRODI`, links to profile) → title → full description (no clamp) → tags → media (full width, not cropped to 420px) → `LinkCard`s → full timestamp (`toLocaleString('id-ID')`) → action row (`ActionButton bare` with counts).
 - **Collaborators** row (only if any): `UserAvatar sm` + name chips linking to profiles.
 - **GitHub repo info** card (only if `repoUrl`): name, description, stars, forks, language, last updated, from `GET /posts/:id/repo`. If private, missing, or rate-limited, show "Info repo tidak tersedia" and keep the plain `LinkCard`. Never crash the page.
 - **Comment box:** `UserAvatar` + textarea "Tulis komentar…" + `Button primary sm` "Kirim". Guests and external-forbidden actions show the login/register prompt.
-- **Comments list:** reply-style rows (avatar, name, relative time, plain text). Comment owner gets an `ellipsis` menu with "Hapus" (outline + confirmation dialog). Load more at 12.
+- **Comments list:** reply-style rows (avatar, name, relative time, plain text). Comment owner gets an `ellipsis` menu with "Hapus" (outline + `ConfirmDialog`). Load more at 12.
 - Unknown id = `EmptyState` "Postingan tidak ditemukan".
 
 #### Composer dialog (create + edit)
 Modeled on the X composer. shadcn `Dialog`, full-screen on phones.
-- **Top row:** `x` ghost icon button (close) on the left. Closing with unsaved input asks for confirmation. **No drafts.**
+- **Top row:** `x` ghost icon button (close) on the left. Closing with unsaved input opens a `ConfirmDialog`. **No drafts.**
+- **On phones (below 720px) the Composer is a full-screen page, like X:** a 56px top row with `x` on the left and the **`Button primary` "Posting" on the right**; the body scrolls; the **toolbar is docked at the bottom**, directly above the keyboard and the safe area (use `100dvh` and `env(safe-area-inset-bottom)`). From 720px up it stays a dialog and "Posting" sits at the right end of the toolbar row. There is only ever one "Posting" button on screen.
 - **Body:** `UserAvatar` on the left; on the right, in order:
   1. `Input` "Judul" (max 100).
   2. Auto-growing textarea "Bagikan proyekmu…" = description (max 1000).
@@ -370,9 +394,9 @@ Modeled on the X composer. shadcn `Dialog`, full-screen on phones.
   **There are no type tabs.** The student never picks a type, and no toolbar option is hidden or disabled because of a type.
 - **Toolbar row** (ghost icon buttons, 20px, icon color `--hi`, all with `aria-label`): `paperclip` attach (accepts images, one video, or one PDF), `git-branch` repo URL, `link` project URL, `hash` tags, `user-plus` collaborators, `sparkles` "Buat draf dengan AI" (F10). All of them are always available. On the right: character counter (muted 14px) and **`Button primary` "Posting"** (the only primary button in the dialog).
 - **Attachments:** one kind per post (up to 4 images, or 1 video, or 1 PDF). Once one kind is attached, choosing another kind is blocked with the hint "Satu jenis lampiran per postingan" until the attachments are removed.
-- **Tags:** up to 5. Prodi chips from the fixed list plus free hashtags (`a-z`, `0-9`, `_`, max 24 chars), stored lowercase without `#`.
+- **Tags:** up to 5 in total. The author's **prodi tag** (from their NPM, e.g. `#SI`) is added **automatically as a locked chip**: it cannot be removed and no other prodi tag can be chosen (the six prodi chips are not a picker in the Composer). The student adds free hashtags (`a-z`, `0-9`, `_`, max 24 chars), stored lowercase without `#`. A prodi code typed as a free hashtag is rejected. The AI draft never adds or removes the prodi tag.
 - **Collaborators:** search box using `GET /users/search?q=` (internal users only), selected users shown as removable chips.
-- **AI draft (F10):** the `sparkles` button toggles a small panel under the text: a textarea "Ceritakan proyekmu singkat…" (the context, 10 to 500 chars) and a `Button outline sm` "Buat draf". While loading the button is disabled and shows a spinner (no double requests). On success the draft fills **title, description, and tags**. If any of them already has content, ask first in a confirmation dialog ("Timpa isi yang ada?"). Show a muted note "Draf AI. Periksa dulu sebelum posting." The draft is only form state: **nothing is saved or posted**, and the student presses "Posting" themselves. If Gemini fails, show a Toast "AI sedang tidak tersedia" and leave the form untouched. The AI reads only the typed context (and the current title and description), never links or files.
+- **AI draft (F10):** the `sparkles` button toggles a small panel under the text: a textarea "Ceritakan proyekmu singkat…" (the context, 10 to 500 chars) and a `Button outline sm` "Buat draf". While loading the button is disabled and shows a spinner (no double requests). On success the draft fills **title, description, and tags**. If any of them already has content, ask first in a `ConfirmDialog` ("Timpa isi yang ada?"). Show a muted note "Draf AI. Periksa dulu sebelum posting." The draft is only form state: **nothing is saved or posted**, and the student presses "Posting" themselves. If Gemini fails, show a Toast "AI sedang tidak tersedia" and leave the form untouched. The AI reads only the typed context (and the current title and description), never links or files.
 - **Validation** mirrors the backend Zod rules (F4 media rules, URL rules in §6). Submit is disabled while invalid or uploading. Show upload progress. On success: close, Toast "Postingan dibagikan", refresh Home.
 - **Edit mode:** same dialog, prefilled. The media is locked (cannot be changed). The type is re-derived if the links change. Newly added collaborators get a notification.
 
@@ -381,13 +405,16 @@ Modeled on the X composer. shadcn `Dialog`, full-screen on phones.
 - **Posts tab:** the pinned post first (with the "Disematkan" label, shown once), then the user's other posts as `PostItem` rows, newest first, load more. Empty = `EmptyState`.
 - **Saved tab (owner only):** the user's saved posts as `PostItem` rows. Empty = `EmptyState` "Belum ada postingan tersimpan".
 - **Collaboration tab:** posts by **other** users where this user is a collaborator, as `PostItem` rows. Empty = `EmptyState`.
-- Pinning: owner uses the `ellipsis` menu on one of their own posts. If a pin already exists, ask "Ganti postingan yang disematkan?" in a confirmation dialog. Unpin from the same menu.
+- Pinning: owner uses the `ellipsis` menu on one of their own posts. If a pin already exists, ask "Ganti postingan yang disematkan?" in a `ConfirmDialog`. Unpin from the same menu.
 - Unknown id = `EmptyState` "Profil tidak ditemukan".
 
+#### Notifications (`/notifications`)
+- `PageHeader` "Notifikasi" with the action "Tandai semua dibaca" (icon-only below 400px; the title and the action never overlap). Then rows: `UserAvatar`, plain text ("<nama> menyukai postinganmu"), relative time, an unread dot. Clicking a row marks it read and opens the post. Empty = `EmptyState`.
+
 #### Settings (`/settings`)
-- Sticky title bar "Pengaturan" + `Tabs`: **Profil** and **Akun**. On phones the optional `ThemeToggle` sits at the right end of this title bar.
-- **Profil:** avatar upload, name, bio (max 200), prodi select (**internal users only**; the six codes, optional), `Button primary` "Simpan". Toast "Perubahan disimpan".
-- **Akun:** email and role (Internal/Eksternal) shown read-only, and an outline `Button` "Keluar" (log out, clear token, go to Home). No other options.
+- `PageHeader` "Pengaturan" (on phones the optional `ThemeToggle` is its right-side action) + `Tabs`: **Profil** and **Akun**.
+- **Profil:** avatar upload, name, bio (max 200), and the **prodi shown read-only** (a non-editable field with a `Badge soft` such as `#SI` and the hint "Program studi mengikuti NPM"). The prodi can **never** be edited. External users see no prodi row. `Button primary` "Simpan". Toast "Perubahan disimpan". A new avatar changes **everywhere at once** (see "Single source of truth" in §6).
+- **Akun:** email, role (Internal/Eksternal), and for internal users the **NPM**, all read-only, and an outline `Button` "Keluar" (log out, clear token, go to Home). No other options.
 
 ### Accessibility (from the kit)
 - Toggle buttons use `aria-pressed`. Current nav item uses `aria-current="page"`. Toast uses `role="status"`. Tabs use `role="tablist"`.
@@ -406,7 +433,8 @@ Modeled on the X composer. shadcn `Dialog`, full-screen on phones.
 
 | Model | Fields |
 |---|---|
-| `User` | `name` (max 60), `email` (unique), `passwordHash`, `role` (`internal` \| `external`), `prodi` (one of SI, TE, DKV, IF, MJ, AK; optional), `avatarUrl`, `bio` (max 200), `isVerified`, `otp` (`codeHash`, `expiresAt`, `lastSentAt`), `savedPosts` ([Post]), `pinnedPost` (Post, optional, max 1), timestamps |
+| `User` | `name` (max 60), `email` (unique), `passwordHash`, `role` (`internal` \| `external`), `npm` (internal users only, unique, 10 digits), `prodi` (one of SI, TE, DKV, IF, MJ, AK; **derived from `npm`, never taken from the client**), `avatarUrl`, `bio` (max 200), `isVerified`, `otp` (`codeHash`, `expiresAt`, `lastSentAt`), `savedPosts` ([Post]), `pinnedPost` (Post, optional, max 1), timestamps |
+| `Student` (roster, dummy for now) | `name`, `npm` (unique). Source of truth for who may register as internal. |
 | `Post` | `author` (User), `type` (derived, never sent by the client: `app` \| `photo` \| `video` \| `paper`), `title` (max 100), `description` (max 1000), `tags` ([String], lowercase, no `#`, max 5), `media` ([{ `url`, `publicId`, `resourceType`, `width`?, `height`? }], 0 to 4 items), `repoUrl` (optional, public GitHub only), `projectUrl` (optional), `collaborators` ([User]), `likes` ([User]), `shareCount`, `commentCount`, timestamps |
 | `Comment` | `post` (Post), `author` (User), `text`, timestamps |
 | `Notification` | `recipient` (User), `actor` (User), `type` (`like` \| `comment` \| `collab_invite`), `post` (Post), `isRead`, timestamps |
@@ -416,6 +444,9 @@ Modeled on the X composer. shadcn `Dialog`, full-screen on phones.
 **Rules**
 - Never return `passwordHash` or `otp` from the API.
 - Tags are stored lowercase without `#` and displayed with `#`.
+- **NPM and prodi:** an NPM is 10 digits (e.g. `2428240001`). **Digits 5 and 6 are the prodi code** (`npm.slice(4, 6)`). Known: `24` = Sistem Informasi (`SI`). **The codes of the other five prodi are ASK OWNER** (§9): never guess them. One helper `prodiFromNpm(npm)` with a constant table `PRODI_BY_CODE`; an unknown code means no prodi. Internal users must register with an NPM that exists in the `Student` roster; their prodi is set from it and **can never be edited**.
+- **Prodi tag on posts:** the server adds the author's prodi tag (from their NPM) to every post automatically and removes any prodi code found in the client's tags. Free hashtags are unchanged.
+- **Single source of truth for people:** posts, comments, and notifications store only the **user id**. Name, avatar, and prodi are resolved at read time (`populate` on the server, a users lookup in the mock). **Never copy an avatar, name, or prodi into a post, comment, or notification.** When a user changes their avatar or name, every post, comment, notification, sidebar, and rail shows the new one at once. On the server, delete the old avatar from Cloudinary when it is replaced.
 - **Post validation (Zod):**
   - **Media:** one kind per post: 1 to 4 images, or exactly 1 video, or exactly 1 PDF, or none. A post needs **at least one of** media, `repoUrl`, `projectUrl`.
   - **`type` is never accepted from the client.** The server derives it on every create and edit with `derivePostType` (a small shared helper, mirrored on the client for the composer badge), in this order: 1. a PDF → `paper`; 2. else a `repoUrl` or `projectUrl` → `app`; 3. else a video → `video`; 4. else images → `photo`.
@@ -471,7 +502,7 @@ mdp-expo/
 │       │   └── ui/                # shadcn/ui themed with the tokens (button, input, switch, tabs, badge, toast, dialog, dropdown-menu, ...)
 │       ├── context/               # AuthContext.tsx
 │       ├── hooks/                 # useX.ts (e.g. useColumns, useDebounce, useSidebar)
-│       ├── pages/                 # one .tsx file per screen in §5
+│       ├── pages/                 # one .tsx file per screen in §5: Home, Explore, PostDetail, Notifications, Profile, Settings, Login, Register, VerifyOtp (no "Page" suffix)
 │       ├── routes/                # router, ProtectedRoute
 │       ├── types/                 # shared types: user.ts, post.ts, comment.ts, notification.ts, api.ts
 │       ├── lib/                   # utils, constants (tags, post types, limits, Indonesian strings)
@@ -566,7 +597,7 @@ npm run preview                # preview production build
 | **Guest visibility** | Guests can see Post Detail including comments and repo info. Actions are blocked. |
 | **Saved / Notifications access** | Notifications for all **logged-in** users. Saved is a **private** tab on the user's own profile. |
 | **UI language** | Indonesian for user-facing text, kept in one constants file. Code and comments in English. |
-| **Navigation** | Desktop/tablet: collapsible `Sidebar` (collapsed by default). Phone: `MobileHeader` + icons-only `TabBar`. Items: **Home · Search · Notifications · Profile · Settings** + `+` Post (internal only). The kit's sample labels ("Explore", "Liked", "Following", "Popular") are not features. No Liked page, no follow system, no `/saved` route. |
+| **Navigation** | Desktop/tablet: collapsible `Sidebar` (collapsed by default). Phone: `MobileHeader` + icons-only `TabBar`. Items: **Beranda · Jelajahi · Notifikasi · Profil · Pengaturan** + `+` Posting (internal only). The kit's sample labels ("Explore", "Liked", "Following", "Popular") are not features. No Liked page, no follow system, no `/saved` route. |
 | **Sidebar state** | Collapsed on first visit. Choice saved in `localStorage` (`mdp-sidebar`). Pushes content, never overlays it. |
 | **Views** | Internal, External, and Guest are one app with one set of routes (see "Views by role"). Never fork the UI into separate apps. |
 | **Phone settings and theme** | Settings gear is in the `MobileHeader`. The optional theme toggle lives in the Settings title bar, so guests on phones follow the system theme. |
@@ -581,7 +612,10 @@ npm run preview                # preview production build
 | **Profile banner** | Fixed `--soft` band. No upload. |
 | **Masonry** | Custom `MasonryGrid` (shortest-column placement). No masonry package. |
 | **Settings** | Tabs Profil and Akun only (see F13). |
-| **Danger/error color** | Not defined in the kit. Do not add one. Use outline button + confirmation dialog for destructive actions until the owner provides a color. |
+| **Green / red** | Tokens `--ok` (green) and `--bad` (red), proposed values in §5. Used **only** by `ConfirmDialog`: "Ya" = green, "Tidak" = red. Nowhere else. Ask the owner before changing the values or using them elsewhere. |
+| **NPM and prodi** | NPM = 10 digits, digits 5 and 6 = prodi code. Known: `24` = SI. **ASK OWNER** for the codes of TE, DKV, IF, MJ, AK. Until then do not guess; an unknown code means no prodi. Prodi is read-only everywhere. |
+| **Student roster** | Dummy `mockStudents` (`name`, `npm`) for now. Where the real roster comes from (Simponi export, CSV, API) is **ASK OWNER**, and so is whether the student email contains the NPM. Internal registration needs an NPM from the roster. |
+| **Phone composer** | Full-screen like X (Posting at the top right, toolbar docked at the bottom). Entry point: the `+` in the `MobileHeader`. No floating button. Ask the owner if one is also wanted. |
 | **TypeScript** | **Client uses TypeScript (strict).** Server stays plain JavaScript. If the owner wants the server in TypeScript too, ask first and migrate as a separate task. |
 
 If a decision here changes, the team updates this table. **Do not silently deviate.**
@@ -593,7 +627,7 @@ If a decision here changes, the team updates this table. **Do not silently devia
 1. **Phase 1: Foundation.** Monorepo setup, client from the **Vite React + TypeScript template** (strict mode, `src/types/`), Tailwind + shadcn/ui, **design tokens (light + dark) in `index.css`, Google Fonts, and the base kit components from §5 (Button, ActionButton incl. `bare`, Input, Badge, UserAvatar, Sidebar, MobileHeader, TabBar, Toast)**, the page shell (layout rules in §5, `LeftRail`/`RightRail` as empty frames), Express app, MongoDB connection, `/health`, error handler, Zod `validate` middleware, folder structure, `.env.example`.
 2. **Phase 2: Auth (F1).** User model, register, verify OTP, resend OTP, login, `me`, role assignment, `requireAuth` / `requireRole` / `optionalAuth`, AuthContext (exposes `viewRole`), route guards, auth pages.
 3. **Phase 3: Posts and Home (F2, F4, F5).** Post model, Multer + Cloudinary, create/read/update/delete, `PostItem`, `LinkCard`, Home timeline, Composer dialog (create + edit), Post Detail.
-4. **Phase 4: Search (F3).** Search endpoint, `PostTile`, `MasonryGrid`, prodi chips, type tabs, Search page.
+4. **Phase 4: Search (F3).** Search endpoint, `PostTile`, `MasonryGrid`, prodi chips, type tabs, Explore page.
 5. **Phase 5: Interactions and Saved (F6, F7).** Like, comment, share, save toggle and `GET /saved`, guest prompts. (The Saved tab UI is built with Profile in Phase 6.)
 6. **Phase 6: Profile, Pin, Notifications, Settings (F8, F9, F12, F13).** `ProfileHeader`, `ProfileTabs` (Posts and Saved), pin/unpin, notification creation and page, unread badge, Settings page.
 7. **Phase 7: Collaboration and AI (F10, F11).** Collaborators and the picker, Collaboration tab, GitHub repo info, Gemini draft (`POST /posts/ai-draft`).
@@ -644,6 +678,14 @@ Do not start a later phase before the earlier one runs without errors.
 - [ ] AI draft: a short context fills title, description, and tags; asking before overwriting works; the student can edit it and must press Posting; a Gemini failure leaves the form untouched; the AI never posts
 - [ ] Deleting a post removes its media, comments, notifications, saved entries, and pin
 - [ ] Refresh the page: login persists
+- [ ] Settings: the prodi is read-only and matches the NPM; the NPM shows in Akun; external users have no prodi row
+- [ ] Changing the avatar updates it everywhere at once (existing posts, comments, notifications, sidebar, rails, profile)
+- [ ] Every confirmation uses `ConfirmDialog`: "Ya" is green, "Tidak" is red, in light and dark; default focus is "Tidak"
+- [ ] All visible text is Indonesian (sidebar, settings, tabs, dialogs, toasts, aria-labels); no hard-coded strings
+- [ ] `/explore` works, the nav says "Jelajahi", and `/search` no longer exists
+- [ ] The Composer prodi tag is locked and automatic; other prodi codes cannot be added
+- [ ] Phone: the Composer is full-screen with "Posting" at the top right and the toolbar above the keyboard
+- [ ] Phone: the Notifications title and "Tandai semua dibaca" never overlap, down to 320px wide
 - [ ] Production deployment works with env vars set
 
 ---

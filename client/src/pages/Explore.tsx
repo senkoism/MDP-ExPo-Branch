@@ -17,12 +17,12 @@ import type { PostType } from '../types/post';
 type TypeFilter = 'all' | PostType;
 
 const TYPE_TABS: readonly TabOption<TypeFilter>[] = [
-  { value: 'all', label: UI_STRINGS.search.allTypes },
+  { value: 'all', label: UI_STRINGS.explore.allTypes },
   ...POST_TYPES,
 ];
 
 export function Explore() {
-  const { posts } = useAuth();
+  const { posts, getUserById } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const initialQ = searchParams.get('q') ?? '';
@@ -71,7 +71,7 @@ export function Explore() {
         const matchesAny = selectedTags.some(
           (tag) =>
             post.tags.some((t) => t.toLowerCase() === tag) ||
-            post.author.prodi?.toLowerCase() === tag
+            getUserById(post.authorId)?.prodi?.toLowerCase() === tag
         );
         if (!matchesAny) return false;
       }
@@ -80,94 +80,94 @@ export function Explore() {
       const inTags = post.tags.some((t) => t.toLowerCase().includes(q));
       return inTitle || inTags;
     });
-  }, [posts, debouncedQuery, selectedType, selectedTags]);
+}, [posts, debouncedQuery, selectedType, selectedTags, getUserById]);
 
-  const visiblePosts = filteredPosts.slice(0, visibleCount);
-  const hasMore = visibleCount < filteredPosts.length;
+const visiblePosts = filteredPosts.slice(0, visibleCount);
+const hasMore = visibleCount < filteredPosts.length;
 
-  return (
-    <div className="mx-auto flex max-w-[1040px] flex-col gap-4 py-4">
-      {/* Centered search pill */}
-      <div className="mx-auto w-full max-w-[640px]">
-        <SearchInput
-          id="explore-search"
-          icon={<Search className="h-5 w-5" />}
-          placeholder={UI_STRINGS.search.placeholder}
-          value={queryInput}
-          onChange={(e) => setQueryInput(e.target.value)}
-        />
-      </div>
-
-      {/* Type tabs + Prodi chips */}
-      <div className="flex flex-wrap items-center gap-3">
-        <Tabs
-          options={TYPE_TABS}
-          value={selectedType}
-          onChange={setSelectedType}
-          ariaLabel="Filter jenis karya"
-        />
-        <div className="flex flex-wrap items-center gap-1.5">
-          {PRODI_TAGS.map((prodi) => (
-            <TagChip
-              key={prodi}
-              tag={prodi}
-              selected={selectedTags.includes(prodi.toLowerCase())}
-              onClick={() => toggleTag(prodi)}
-            />
-          ))}
-        </div>
-      </div>
-
-      {/* Result count (only when query or filter is active) */}
-      {hasActiveFilter && (
-        <p className="text-[14px] font-medium text-[var(--muted)]">
-          {UI_STRINGS.search.resultCount(filteredPosts.length)}
-        </p>
-      )}
-
-      {/* States & MasonryGrid */}
-      {hasError ? (
-        <EmptyState
-          icon={<AlertCircle />}
-          title={UI_STRINGS.search.errorTitle}
-          description={UI_STRINGS.search.errorDescription}
-          actionLabel={UI_STRINGS.search.retry}
-          onAction={() => setHasError(false)}
-        />
-      ) : isLoading ? (
-        <div className="grid grid-cols-2 gap-2 min-[560px]:grid-cols-3 min-[900px]:grid-cols-4">
-          {['e1', 'e2', 'e3', 'e4', 'e5', 'e6'].map((id) => (
-            <Skeleton key={id} className="aspect-square w-full" />
-          ))}
-        </div>
-      ) : visiblePosts.length === 0 ? (
-        <EmptyState
-          icon={<Search />}
-          title={UI_STRINGS.search.emptyTitle}
-          description={UI_STRINGS.search.emptyDescription}
-        />
-      ) : (
-        <>
-          <MasonryGrid
-            items={visiblePosts}
-            getKey={(p) => p._id}
-            getAspect={getPostTileAspect}
-            renderItem={(post) => <PostTile post={post} />}
-          />
-
-          {hasMore && (
-            <div className="flex justify-center pt-2">
-              <Button
-                variant="outline"
-                onClick={() => setVisibleCount((prev) => prev + LIMITS.pageSize)}
-              >
-                {UI_STRINGS.search.loadMore}
-              </Button>
-            </div>
-          )}
-        </>
-      )}
+return (
+  <div className="mx-auto flex max-w-[1040px] flex-col gap-4 py-4">
+    {/* Centered search pill */}
+    <div className="mx-auto w-full max-w-[640px]">
+      <SearchInput
+        id="explore-search"
+        icon={<Search className="h-5 w-5" />}
+        placeholder={UI_STRINGS.explore.placeholder}
+        value={queryInput}
+        onChange={(e) => setQueryInput(e.target.value)}
+      />
     </div>
-  );
+
+    {/* Type tabs + Prodi chips */}
+    <div className="flex flex-wrap items-center gap-3">
+      <Tabs
+        options={TYPE_TABS}
+        value={selectedType}
+        onChange={setSelectedType}
+        ariaLabel={UI_STRINGS.explore.typeFilterAria}
+      />
+      <div className="flex flex-wrap items-center gap-1.5">
+        {PRODI_TAGS.map((prodi) => (
+          <TagChip
+            key={prodi}
+            tag={prodi}
+            selected={selectedTags.includes(prodi.toLowerCase())}
+            onClick={() => toggleTag(prodi)}
+          />
+        ))}
+      </div>
+    </div>
+
+    {/* Result count (only when query or filter is active) */}
+    {hasActiveFilter && (
+      <p className="text-[14px] font-medium text-[var(--muted)]">
+        {UI_STRINGS.explore.resultCount(filteredPosts.length)}
+      </p>
+    )}
+
+    {/* States & MasonryGrid */}
+    {hasError ? (
+      <EmptyState
+        icon={<AlertCircle />}
+        title={UI_STRINGS.explore.errorTitle}
+        description={UI_STRINGS.explore.errorDescription}
+        actionLabel={UI_STRINGS.explore.retry}
+        onAction={() => setHasError(false)}
+      />
+    ) : isLoading ? (
+      <div className="grid grid-cols-2 gap-2 min-[560px]:grid-cols-3 min-[900px]:grid-cols-4">
+        {['e1', 'e2', 'e3', 'e4', 'e5', 'e6'].map((id) => (
+          <Skeleton key={id} className="aspect-square w-full" />
+        ))}
+      </div>
+    ) : visiblePosts.length === 0 ? (
+      <EmptyState
+        icon={<Search />}
+        title={UI_STRINGS.explore.emptyTitle}
+        description={UI_STRINGS.explore.emptyDescription}
+      />
+    ) : (
+      <>
+        <MasonryGrid
+          items={visiblePosts}
+          getKey={(p) => p._id}
+          getAspect={getPostTileAspect}
+          renderItem={(post) => <PostTile post={post} />}
+        />
+
+        {hasMore && (
+          <div className="flex justify-center pt-2">
+            <Button
+              variant="outline"
+              onClick={() => setVisibleCount((prev) => prev + LIMITS.pageSize)}
+            >
+              {UI_STRINGS.explore.loadMore}
+            </Button>
+          </div>
+        )}
+      </>
+    )}
+  </div>
+);
 }
 

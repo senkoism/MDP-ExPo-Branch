@@ -65,7 +65,7 @@ export function Profile() {
   }
 
   const ownPosts = posts
-    .filter((p) => p.author._id === profileUser._id)
+    .filter((p) => p.authorId === profileUser._id)
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   const pinnedPost = profileUser.pinnedPost
@@ -82,8 +82,8 @@ export function Profile() {
 
   const collabPosts = posts.filter(
     (p) =>
-      p.author._id !== profileUser._id &&
-      p.collaborators.some((c) => c._id === profileUser._id)
+      p.authorId !== profileUser._id &&
+    p.collaboratorIds.includes(profileUser._id)
   );
 
   const displayedPosts =
@@ -176,7 +176,7 @@ export function Profile() {
                       <PostItem
                         key={post._id}
                         post={post}
-                        isOwner={user?._id === post.author._id}
+                        isOwner={user?._id === post.authorId}
                         isInternalViewer={viewRole === 'internal'}
                         isPinned={activeTab === 'posts' && profileUser.pinnedPost === post._id}
                         hasExistingPin={Boolean(user?.pinnedPost)}

@@ -1,11 +1,8 @@
-import type { UserSummary } from './user';
-
 export interface Comment {
   _id: string;
   post: string;
-  author: UserSummary;
+  authorId: string;
   text: string;
   createdAt: string;
   updatedAt: string;
 }
-

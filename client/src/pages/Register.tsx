@@ -1,28 +1,40 @@
-import { ArrowRight, Mail, User as UserIcon } from 'lucide-react';
+import { ArrowRight, Hash, Mail, User as UserIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { UI_STRINGS } from '../lib/constants';
-import { registerSchema } from '../lib/validators';
+import { isInternalEmail, registerSchema } from '../lib/validators';
 
 export function Register() {
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [npm, setNpm] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+
+  const showNpm = isInternalEmail(email);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     setError('');
-    const parsed = registerSchema.safeParse({ name, email, password });
+    const parsed = registerSchema.safeParse({
+      name,
+      email,
+      npm: showNpm ? npm : undefined,
+      password,
+    });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? 'Periksa kembali input Anda');
       return;
     }
     navigate('/verify-otp', {
-      state: { name: parsed.data.name, email: parsed.data.email },
+      state: {
+        name: parsed.data.name,
+        email: parsed.data.email,
+        npm: showNpm ? parsed.data.npm : undefined,
+      },
     });
   };
 
@@ -57,6 +69,20 @@ export function Register() {
             onChange={(e) => setEmail(e.target.value)}
             required
           />
+          {showNpm && (
+            <Input
+              id="register-npm"
+              type="text"
+              inputMode="numeric"
+              maxLength={10}
+              label={UI_STRINGS.auth.npmLabel}
+              placeholder={UI_STRINGS.auth.npmPlaceholder}
+              icon={<Hash className="h-4 w-4" />}
+              value={npm}
+              onChange={(e) => setNpm(e.target.value)}
+              required
+            />
+          )}
           <Input
             id="register-password"
             type="password"
@@ -87,4 +113,3 @@ export function Register() {
     </div>
   );
 }
-

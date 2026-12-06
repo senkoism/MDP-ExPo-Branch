@@ -1,4 +1,4 @@
-import type { ProdiTag, Role, UserSummary, ViewRole } from './user';
+import type { ProdiTag, Role, ViewRole } from './user';
 
 export type { ProdiTag, Role, ViewRole };
 
@@ -24,7 +24,7 @@ export interface GitHubRepoInfo {
 
 export interface Post {
   _id: string;
-  author: UserSummary;
+  authorId: string;
   type: PostType;
   title: string;
   description: string;
@@ -32,7 +32,7 @@ export interface Post {
   media: PostMedia[];
   repoUrl?: string;
   projectUrl?: string;
-  collaborators: UserSummary[];
+  collaboratorIds: string[];
   likeCount: number;
   commentCount: number;
   shareCount: number;

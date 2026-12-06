@@ -15,23 +15,23 @@ function getInitialTheme(): Theme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-  export function ThemeToggle({ showLabel = false }: { showLabel?: boolean }) {
-    const [theme, setTheme] = useState<Theme>(getInitialTheme);
+export function ThemeToggle({ showLabel = false }: { showLabel?: boolean }) {
+  const [theme, setTheme] = useState<Theme>(getInitialTheme);
 
-    useEffect(() => {
-      document.documentElement.setAttribute('data-theme', theme);
-      try {
-        window.localStorage.setItem('mdp-theme', theme);
-      } catch {
-        // Ignore storage access errors
-      }
-    }, [theme]);
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      window.localStorage.setItem('mdp-theme', theme);
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [theme]);
 
-    const toggle = () => {
-      setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
-    };
+  const toggle = () => {
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  };
 
-    return (
+  return (
     <button
       type="button"
       aria-label={UI_STRINGS.common.themeToggle}
@@ -42,14 +42,16 @@ function getInitialTheme(): Theme {
         showLabel ? 'w-full gap-3 px-3.5' : 'w-[48px] justify-center'
       )}
     >
-      {
-      theme === 'dark' ? (
-        <Sun className="h-5 w-5 shrink-0" />
-      ) : (
+          { theme === 'dark' ? (
+            <Sun className="h-5 w-5 shrink-0" />
+          ) : (
       <Moon className="h-5 w-5 shrink-0" />
-    )
-    }
-    { showLabel && <span>{UI_STRINGS.nav.theme}</span> }
+      )}
+      {showLabel && (
+        <span>
+          {UI_STRINGS.nav.theme} ({theme === 'dark' ? UI_STRINGS.nav.themeDark : UI_STRINGS.nav.themeLight})
+        </span>
+      )}
     </button >
   );
-  }
+}

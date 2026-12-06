@@ -10,7 +10,7 @@ export function TabBar() {
 
   return (
     <nav
-      aria-label="Menu utama"
+      aria-label={UI_STRINGS.nav.mainNavAria}
       className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(56px+env(safe-area-inset-bottom))] items-center justify-around border-t border-[var(--line)] bg-[var(--bg)] pb-[env(safe-area-inset-bottom)] min-[720px]:hidden"
     >
       <NavLink
@@ -28,8 +28,8 @@ export function TabBar() {
       </NavLink>
 
       <NavLink
-        to="/search"
-        aria-label={UI_STRINGS.nav.search}
+        to="/explore"
+        aria-label={UI_STRINGS.nav.explore}
         className={({ isActive }) =>
           cn(
             'grid h-[40px] w-[64px] place-items-center rounded-full transition-colors duration-150',

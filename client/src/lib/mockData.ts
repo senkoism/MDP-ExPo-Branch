@@ -1,16 +1,27 @@
 import type { Comment } from '../types/comment';
 import type { Notification } from '../types/notification';
 import type { GitHubRepoInfo, Post } from '../types/post';
-import type { User } from '../types/user';
+import type { StudentRosterEntry, User } from '../types/user';
+import { prodiFromNpm } from './prodi';
 
-// 3 users: internal, internal, external
+export const mockStudents: StudentRosterEntry[] = [
+  { name: 'Ari El', npm: '2428250001' },      // 25 = IF
+  { name: 'Dewi Sari', npm: '2428280002' },   // 28 = DKV
+  { name: 'Raka Putra', npm: '2428240003' },  // 24 = SI
+  { name: 'Budi Santoso', npm: '2428270004' },// 27 = TE
+  { name: 'Sinta Wijaya', npm: '2428200005' },// 20 = MJ
+  { name: 'Andi Pratama', npm: '2428210006' },// 21 = AK
+];
+
+// 3 users: internal (IF), internal (DKV), external
 export const MOCK_USERS: User[] = [
   {
     _id: 'u1',
     name: 'Ari El',
     email: 'ari.el@mhs.mdp.ac.id',
     role: 'internal',
-    prodi: 'IF',
+    npm: '2428250001',
+    prodi: prodiFromNpm('2428250001'),
     bio: 'Suka bikin web dan game kecil. Sedang mendalami sistem terdistribusi dan UI engineering.',
     isVerified: true,
     savedPosts: ['p2', 'p4'],
@@ -23,7 +34,8 @@ export const MOCK_USERS: User[] = [
     name: 'Dewi Sari',
     email: 'dewi.sari@mhs.mdp.ac.id',
     role: 'internal',
-    prodi: 'DKV',
+    npm: '2428280002',
+    prodi: prodiFromNpm('2428280002'),
     bio: 'Desainer antarmuka, fotografi editorial, dan ilustrasi digital di Universitas MDP.',
     isVerified: true,
     savedPosts: ['p1'],
@@ -38,18 +50,20 @@ export const MOCK_USERS: User[] = [
     role: 'external',
     bio: 'Pengunjung eksternal dan praktisi industri yang mengikuti karya mahasiswa MDP.',
     isVerified: true,
-    savedPosts: ['p1', 'p3'],
+    savedPosts: ['p1', 'p4'],
     pinnedPost: null,
     createdAt: '2026-02-20T08:00:00Z',
     updatedAt: '2026-12-03T10:00:00Z',
   },
 ];
 
-// ~12 posts covering all 4 types, link-only app posts, and a pinned post (p1)
+// Single source of truth: posts store authorId and collaboratorIds only.
+// Every post's prodi tag matches its author's derived prodi (u1=if, u2=dkv),
+// and every post's type matches derivePostType({ media, repoUrl, projectUrl }).
 export const MOCK_POSTS: Post[] = [
   {
     _id: 'p1',
-    author: { _id: 'u1', name: 'Ari El', role: 'internal', prodi: 'IF' },
+    authorId: 'u1',
     type: 'app',
     title: 'Portal Absensi MDP',
     description:
@@ -58,7 +72,7 @@ export const MOCK_POSTS: Post[] = [
     media: [],
     repoUrl: 'https://github.com/mdp-expo/portal-absensi',
     projectUrl: 'https://absensi-mdp.vercel.app',
-    collaborators: [{ _id: 'u2', name: 'Dewi Sari', role: 'internal', prodi: 'DKV' }],
+    collaboratorIds: ['u2'],
     likeCount: 48,
     commentCount: 2,
     shareCount: 7,
@@ -69,7 +83,7 @@ export const MOCK_POSTS: Post[] = [
   },
   {
     _id: 'p2',
-    author: { _id: 'u2', name: 'Dewi Sari', role: 'internal', prodi: 'DKV' },
+    authorId: 'u2',
     type: 'photo',
     title: 'Poster Festival Budaya Palembang',
     description:
@@ -91,7 +105,7 @@ export const MOCK_POSTS: Post[] = [
         height: 675,
       },
     ],
-    collaborators: [],
+    collaboratorIds: [],
     likeCount: 132,
     commentCount: 1,
     shareCount: 14,
@@ -102,12 +116,12 @@ export const MOCK_POSTS: Post[] = [
   },
   {
     _id: 'p3',
-    author: { _id: 'u1', name: 'Ari El', role: 'internal', prodi: 'SI' },
+    authorId: 'u1',
     type: 'paper',
     title: 'Analisis Sistem Informasi Rumah Sakit',
     description:
       'Paper hasil kolaborasi mengenai evaluasi usability rekam medis elektronik menggunakan metode System Usability Scale.',
-    tags: ['si', 'paper', 'usability'],
+    tags: ['if', 'paper', 'usability'],
     media: [
       {
         url: 'https://example.com/paper-si-rs.pdf',
@@ -115,7 +129,7 @@ export const MOCK_POSTS: Post[] = [
         resourceType: 'raw',
       },
     ],
-    collaborators: [{ _id: 'u2', name: 'Dewi Sari', role: 'internal', prodi: 'DKV' }],
+    collaboratorIds: ['u2'],
     likeCount: 20,
     commentCount: 0,
     shareCount: 3,
@@ -126,12 +140,12 @@ export const MOCK_POSTS: Post[] = [
   },
   {
     _id: 'p4',
-    author: { _id: 'u2', name: 'Dewi Sari', role: 'internal', prodi: 'TE' },
+    authorId: 'u2',
     type: 'app',
-    title: 'Demo Prototipe Smart Hydroponic ESP32',
+    title: 'Demo Antarmuka Smart Hydroponic',
     description:
-    'Video demonstrasi pembacaan sensor pH dan TDS secara real-time dengan kontrol pompa otomatis.',
-    tags: ['te', 'iot', 'esp32'],
+    'Video demonstrasi desain antarmuka pembacaan sensor pH dan TDS secara real-time dengan kontrol pompa otomatis.',
+    tags: ['dkv', 'iot', 'uiux'],
     media: [
       {
         url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
@@ -142,7 +156,7 @@ export const MOCK_POSTS: Post[] = [
       },
     ],
     repoUrl: 'https://github.com/mdp-expo/smart-hydroponic',
-    collaborators: [{ _id: 'u1', name: 'Ari El', role: 'internal', prodi: 'IF' }],
+    collaboratorIds: ['u1'],
     likeCount: 32,
     commentCount: 0,
     shareCount: 6,
@@ -153,7 +167,7 @@ export const MOCK_POSTS: Post[] = [
   },
   {
     _id: 'p13',
-    author: { _id: 'u2', name: 'Dewi Sari', role: 'internal', prodi: 'DKV' },
+    authorId: 'u2',
     type: 'video',
     title: 'Motion Graphic Profil Universitas MDP',
     description:
@@ -168,7 +182,7 @@ export const MOCK_POSTS: Post[] = [
         height: 720,
       },
     ],
-    collaborators: [],
+    collaboratorIds: [],
     likeCount: 24,
     commentCount: 0,
     shareCount: 5,
@@ -179,7 +193,7 @@ export const MOCK_POSTS: Post[] = [
   },
   {
     _id: 'p5',
-    author: { _id: 'u1', name: 'Ari El', role: 'internal', prodi: 'IF' },
+    authorId: 'u1',
     type: 'app',
     title: 'CLI Jadwal Kuliah MDP',
     description:
@@ -187,7 +201,7 @@ export const MOCK_POSTS: Post[] = [
     tags: ['if', 'cli', 'nodejs'],
     media: [],
     repoUrl: 'https://github.com/mdp-expo/cli-jadwal',
-    collaborators: [],
+    collaboratorIds: [],
     likeCount: 18,
     commentCount: 0,
     shareCount: 2,
@@ -198,7 +212,7 @@ export const MOCK_POSTS: Post[] = [
   },
   {
     _id: 'p6',
-    author: { _id: 'u2', name: 'Dewi Sari', role: 'internal', prodi: 'DKV' },
+    authorId: 'u2',
     type: 'photo',
     title: 'Sketsa UI Kampus Pintar',
     description:
@@ -213,7 +227,7 @@ export const MOCK_POSTS: Post[] = [
         height: 600,
       },
     ],
-    collaborators: [],
+    collaboratorIds: [],
     likeCount: 9,
     commentCount: 0,
     shareCount: 1,
@@ -224,12 +238,12 @@ export const MOCK_POSTS: Post[] = [
   },
   {
     _id: 'p7',
-    author: { _id: 'u1', name: 'Ari El', role: 'internal', prodi: 'MJ' },
+    authorId: 'u1',
     type: 'paper',
-    title: 'Strategi Pemasaran Digital UMKM Kuliner',
+    title: 'Optimasi Kueri Katalog UMKM Kuliner',
     description:
-    'Studi kasus pemanfaatan katalog produk daring untuk meningkatkan konversi UMKM lokal di Palembang.',
-    tags: ['mj', 'umkm', 'ak'],
+    'Studi kasus perancangan indeks basis data katalog produk daring untuk meningkatkan kecepatan pencarian UMKM.',
+    tags: ['if', 'umkm', 'database'],
     media: [
       {
         url: 'https://example.com/paper-umkm.pdf',
@@ -237,7 +251,7 @@ export const MOCK_POSTS: Post[] = [
         resourceType: 'raw',
       },
     ],
-    collaborators: [],
+    collaboratorIds: [],
     likeCount: 6,
     commentCount: 0,
     shareCount: 0,
@@ -248,7 +262,7 @@ export const MOCK_POSTS: Post[] = [
   },
   {
     _id: 'p8',
-    author: { _id: 'u2', name: 'Dewi Sari', role: 'internal', prodi: 'DKV' },
+    authorId: 'u2',
     type: 'photo',
     title: 'Logo Kopi Kampus MDP',
     description:
@@ -263,7 +277,7 @@ export const MOCK_POSTS: Post[] = [
         height: 1000,
       },
     ],
-    collaborators: [],
+    collaboratorIds: [],
     likeCount: 25,
     commentCount: 0,
     shareCount: 4,
@@ -274,7 +288,7 @@ export const MOCK_POSTS: Post[] = [
   },
   {
     _id: 'p9',
-    author: { _id: 'u1', name: 'Ari El', role: 'internal', prodi: 'IF' },
+    authorId: 'u1',
     type: 'app',
     title: 'Landing Page UKM Musik MDP',
     description:
@@ -282,7 +296,7 @@ export const MOCK_POSTS: Post[] = [
     tags: ['if', 'web', 'ukm'],
     media: [],
     projectUrl: 'https://ukm-musik-mdp.example.com',
-    collaborators: [],
+    collaboratorIds: [],
     likeCount: 11,
     commentCount: 0,
     shareCount: 1,
@@ -293,7 +307,7 @@ export const MOCK_POSTS: Post[] = [
   },
   {
     _id: 'p10',
-    author: { _id: 'u2', name: 'Dewi Sari', role: 'internal', prodi: 'DKV' },
+    authorId: 'u2',
     type: 'photo',
     title: 'Dokumentasi Pameran Tugas Akhir',
     description:
@@ -322,7 +336,7 @@ export const MOCK_POSTS: Post[] = [
         height: 700,
       },
     ],
-    collaborators: [],
+    collaboratorIds: [],
     likeCount: 41,
     commentCount: 0,
     shareCount: 8,
@@ -333,12 +347,12 @@ export const MOCK_POSTS: Post[] = [
   },
   {
     _id: 'p11',
-    author: { _id: 'u1', name: 'Ari El', role: 'internal', prodi: 'AK' },
+    authorId: 'u1',
     type: 'paper',
     title: 'Otomasi Pencatatan Kas Harian Koperasi',
     description:
-    'Laporan perancangan buku besar sederhana berbasis spreadsheet dan validasi transaksi otomatis.',
-    tags: ['ak', 'si', 'keuangan'],
+    'Laporan perancangan aplikasi buku besar sederhana dan validasi transaksi otomatis.',
+    tags: ['if', 'keuangan', 'otomasi'],
     media: [
       {
         url: 'https://example.com/paper-koperasi.pdf',
@@ -346,7 +360,7 @@ export const MOCK_POSTS: Post[] = [
         resourceType: 'raw',
       },
     ],
-    collaborators: [],
+    collaboratorIds: [],
     likeCount: 7,
     commentCount: 0,
     shareCount: 1,
@@ -357,12 +371,12 @@ export const MOCK_POSTS: Post[] = [
   },
   {
     _id: 'p12',
-    author: { _id: 'u1', name: 'Ari El', role: 'internal', prodi: 'TE' },
+    authorId: 'u1',
     type: 'app',
     title: 'Dashboard Sensor Suhu Ruangan Lab',
     description:
       'Antarmuka pemantauan suhu dan kelembaban laboratorium komputer menggunakan MQTT dan WebSocket.',
-    tags: ['te', 'if', 'iot'],
+    tags: ['if', 'iot', 'mqtt'],
     media: [
       {
         url: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=80',
@@ -373,7 +387,7 @@ export const MOCK_POSTS: Post[] = [
       },
     ],
     repoUrl: 'https://github.com/mdp-expo/lab-temp-dashboard',
-    collaborators: [],
+    collaboratorIds: [],
     likeCount: 19,
     commentCount: 0,
     shareCount: 3,
@@ -388,7 +402,7 @@ export const MOCK_COMMENTS: Comment[] = [
   {
     _id: 'c1',
     post: 'p1',
-    author: { _id: 'u2', name: 'Dewi Sari', role: 'internal', prodi: 'DKV' },
+    authorId: 'u2',
     text: 'Alur absensinya cepat sekali dipakai di kelas pagi!',
     createdAt: '2026-12-06T05:45:00Z',
     updatedAt: '2026-12-06T05:45:00Z',
@@ -396,7 +410,7 @@ export const MOCK_COMMENTS: Comment[] = [
   {
     _id: 'c2',
     post: 'p1',
-    author: { _id: 'u3', name: 'Dina Lestari', role: 'external' },
+    authorId: 'u3',
     text: 'Tampilannya bersih dan mudah dipahami.',
     createdAt: '2026-12-06T06:10:00Z',
     updatedAt: '2026-12-06T06:10:00Z',
@@ -404,7 +418,7 @@ export const MOCK_COMMENTS: Comment[] = [
   {
     _id: 'c3',
     post: 'p2',
-    author: { _id: 'u1', name: 'Ari El', role: 'internal', prodi: 'IF' },
+    authorId: 'u1',
     text: 'Komposisi warnanya kuat dan tetap modern.',
     createdAt: '2026-12-06T03:00:00Z',
     updatedAt: '2026-12-06T03:00:00Z',
@@ -414,8 +428,8 @@ export const MOCK_COMMENTS: Comment[] = [
 export const MOCK_NOTIFICATIONS: Notification[] = [
   {
     _id: 'n1',
-    recipient: 'u1',
-    actor: { _id: 'u2', name: 'Dewi Sari', role: 'internal', prodi: 'DKV' },
+    recipientId: 'u1',
+    actorId: 'u2',
     type: 'comment',
     post: { _id: 'p1', title: 'Portal Absensi MDP' },
     isRead: false,
@@ -424,18 +438,18 @@ export const MOCK_NOTIFICATIONS: Notification[] = [
   },
   {
     _id: 'n2',
-    recipient: 'u1',
-    actor: { _id: 'u2', name: 'Dewi Sari', role: 'internal', prodi: 'DKV' },
+    recipientId: 'u1',
+    actorId: 'u2',
     type: 'collab_invite',
-    post: { _id: 'p4', title: 'Demo Prototipe Smart Hydroponic ESP32' },
+    post: { _id: 'p4', title: 'Demo Antarmuka Smart Hydroponic' },
     isRead: false,
     createdAt: '2026-12-04T15:05:00Z',
     updatedAt: '2026-12-04T15:05:00Z',
   },
   {
     _id: 'n3',
-    recipient: 'u1',
-    actor: { _id: 'u3', name: 'Dina Lestari', role: 'external' },
+    recipientId: 'u1',
+    actorId: 'u3',
     type: 'like',
     post: { _id: 'p1', title: 'Portal Absensi MDP' },
     isRead: true,
@@ -445,22 +459,22 @@ export const MOCK_NOTIFICATIONS: Notification[] = [
 ];
 
 export const MOCK_GITHUB_REPOS: Record<string, GitHubRepoInfo> = {
-    'https://github.com/mdp-expo/portal-absensi': {
-      fullName: 'mdp-expo/portal-absensi',
-      description: 'QR-based classroom attendance web app for Universitas MDP.',
+'https://github.com/mdp-expo/portal-absensi': {
+  fullName: 'mdp-expo/portal-absensi',
+    description: 'QR-based classroom attendance web app for Universitas MDP.',
       stars: 28,
-      forks: 6,
-      language: 'TypeScript',
-      htmlUrl: 'https://github.com/mdp-expo/portal-absensi',
-      updatedAt: '2026-12-06T04:00:00Z',
-    },
-    'https://github.com/mdp-expo/smart-hydroponic': {
-      fullName: 'mdp-expo/smart-hydroponic',
-      description: 'ESP32 automated nutrient and pH controller with telemetry.',
+        forks: 6,
+          language: 'TypeScript',
+            htmlUrl: 'https://github.com/mdp-expo/portal-absensi',
+              updatedAt: '2026-12-06T04:00:00Z',
+  },
+'https://github.com/mdp-expo/smart-hydroponic': {
+  fullName: 'mdp-expo/smart-hydroponic',
+    description: 'ESP32 automated nutrient and pH controller with telemetry.',
       stars: 15,
-      forks: 3,
-      language: 'C++',
-      htmlUrl: 'https://github.com/mdp-expo/smart-hydroponic',
-      updatedAt: '2026-12-04T12:00:00Z',
-    },
-  };
+        forks: 3,
+          language: 'C++',
+            htmlUrl: 'https://github.com/mdp-expo/smart-hydroponic',
+              updatedAt: '2026-12-04T12:00:00Z',
+  },
+};

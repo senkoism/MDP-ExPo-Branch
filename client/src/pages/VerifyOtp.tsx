@@ -11,6 +11,7 @@ import { verifyOtpSchema } from '../lib/validators';
 interface VerifyState {
   name?: string;
   email?: string;
+  npm?: string;
 }
 
 export function VerifyOtp() {
@@ -37,18 +38,22 @@ export function VerifyOtp() {
     setError('');
     const parsed = verifyOtpSchema.safeParse({ otp });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? 'Masukkan 6 digit kode OTP');
+      setError(parsed.error.issues[0]?.message ?? UI_STRINGS.auth.otpPlaceholder);
       return;
     }
-    registerUser(state.name || 'Pengguna Baru', state.email || 'user@mhs.mdp.ac.id');
-    showToast('Akun terverifikasi');
+    registerUser(
+      state.name || UI_STRINGS.common.guestName,
+      state.email || 'user@mhs.mdp.ac.id',
+      state.npm
+    );
+    showToast(UI_STRINGS.auth.verifyToast);
     navigate('/');
   };
 
   const handleResend = () => {
     if (cooldown > 0) return;
     setCooldown(60);
-    showToast('Kode OTP dikirim ulang');
+    showToast(UI_STRINGS.auth.resendToast);
   };
 
   return (
@@ -101,4 +106,3 @@ export function VerifyOtp() {
     </div>
   );
 }
-

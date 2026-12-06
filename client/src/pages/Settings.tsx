@@ -1,14 +1,18 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
+import { PageHeader } from '../components/PageHeader';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { UserAvatar } from '../components/UserAvatar';
+import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
-import { Input, Select, Textarea } from '../components/ui/input';
+import { Input, Textarea } from '../components/ui/input';
 import { Tabs, type TabOption } from '../components/ui/tabs';
 import { useToast } from '../components/ui/toast';
 import { useAuth } from '../context/AuthContext';
-import { LIMITS, PRODI_TAGS, UI_STRINGS } from '../lib/constants';
+import { LIMITS, UI_STRINGS } from '../lib/constants';
+import { prodiFromNpm } from '../lib/prodi';
+import { formatTag } from '../lib/utils';
 import { settingsProfileSchema } from '../lib/validators';
-import type { ProdiTag } from '../types/post';
 
 type SettingsTab = 'profile' | 'account';
 
@@ -21,17 +25,29 @@ export function Settings() {
   const { user, updateProfile, logout } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const [tab, setTab] = useState<SettingsTab>('profile');
   const [name, setName] = useState(user?.name ?? '');
   const [bio, setBio] = useState(user?.bio ?? '');
-  const [prodi, setProdi] = useState<string>(user?.prodi ?? '');
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl ?? '');
   const [error, setError] = useState('');
 
   if (!user) {
     return <Navigate to="/login" replace />;
   }
+
+  const derivedProdi = prodiFromNpm(user.npm);
+
+  const handleAvatarFile = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (avatarUrl.startsWith('blob:') && avatarUrl !== user.avatarUrl) {
+      URL.revokeObjectURL(avatarUrl);
+    }
+    setAvatarUrl(URL.createObjectURL(file));
+  };
 
   const handleSave = (e: FormEvent) => {
     e.preventDefault();
@@ -40,7 +56,6 @@ export function Settings() {
     const parsed = settingsProfileSchema.safeParse({
       name,
       bio,
-      prodi: user.role === 'internal' && prodi ? (prodi as ProdiTag) : undefined,
       avatarUrl: avatarUrl.trim() || undefined,
     });
 
@@ -52,7 +67,6 @@ export function Settings() {
     updateProfile({
       name: parsed.data.name,
       bio: parsed.data.bio,
-      prodi: parsed.data.prodi,
       avatarUrl: parsed.data.avatarUrl,
     });
     showToast(UI_STRINGS.settings.savedToast);
@@ -60,37 +74,56 @@ export function Settings() {
 
   return (
     <section className="mx-auto min-h-[calc(100dvh-56px)] max-w-[600px] -mx-5 min-[720px]:mx-auto min-[720px]:min-h-dvh min-[720px]:border-x min-[720px]:border-[var(--line)]">
-      {/* Sticky title bar */}
-      <header className="sticky top-[56px] z-20 border-b border-[var(--line)] bg-[var(--bg)] px-5 py-3 min-[720px]:top-0">
-        <div className="flex items-center justify-between">
-          <h1 className="font-heading text-[20px] font-bold text-[var(--text)]">
-            {UI_STRINGS.settings.title}
-          </h1>
+      <PageHeader
+        title={UI_STRINGS.settings.title}
+        action={
           <div className="min-[720px]:hidden">
             <ThemeToggle />
           </div>
-        </div>
-        <div className="mt-3">
-          <Tabs
-            options={SETTINGS_TABS}
-            value={tab}
-            onChange={setTab}
-            ariaLabel={UI_STRINGS.settings.title}
-          />
-        </div>
-      </header>
+        }
+      >
+        <Tabs
+          options={SETTINGS_TABS}
+          value={tab}
+          onChange={setTab}
+          ariaLabel={UI_STRINGS.settings.title}
+        />
+      </PageHeader>
 
       <div className="p-5">
         {tab === 'profile' ? (
           <form onSubmit={handleSave} className="flex flex-col gap-4">
-            <Input
-              id="settings-avatar"
-              type="url"
-              label={UI_STRINGS.settings.avatarLabel}
-              placeholder="https://..."
-              value={avatarUrl}
-              onChange={(e) => setAvatarUrl(e.target.value)}
-            />
+            {/* Avatar upload + URL */}
+            <div className="flex flex-col gap-2">
+              <span className="text-[14px] font-medium text-[var(--text)]">
+                {UI_STRINGS.settings.avatarLabel}
+              </span>
+              <div className="flex items-center gap-4">
+                <UserAvatar name={name || user.name} avatarUrl={avatarUrl || undefined} size="lg" />
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleAvatarFile}
+                  className="hidden"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => fileRef.current?.click()}
+                >
+                  {UI_STRINGS.settings.avatarUploadBtn}
+                </Button>
+              </div>
+              <Input
+                id="settings-avatar"
+                type="url"
+                placeholder={UI_STRINGS.settings.avatarUrlPlaceholder}
+                value={avatarUrl}
+                onChange={(e) => setAvatarUrl(e.target.value)}
+              />
+            </div>
 
             <Input
               id="settings-name"
@@ -110,20 +143,21 @@ export function Settings() {
               onChange={(e) => setBio(e.target.value)}
             />
 
+            {/* Prodi: read-only for internal users, omitted for external */}
             {user.role === 'internal' && (
-              <Select
-                id="settings-prodi"
-                label={UI_STRINGS.settings.prodiLabel}
-                value={prodi}
-                onChange={(e) => setProdi(e.target.value)}
-              >
-                <option value="">-</option>
-                {PRODI_TAGS.map((tag) => (
-                  <option key={tag} value={tag}>
-                    #{tag}
-                  </option>
-                ))}
-              </Select>
+              <div className="flex flex-col gap-1.5 rounded-[12px] border border-[var(--line)] bg-[var(--surface)] p-3.5">
+                <span className="text-[14px] font-medium text-[var(--text)]">
+                  {UI_STRINGS.settings.prodiLabel}
+                </span>
+                <div className="flex items-center gap-2">
+                  <Badge variant="soft">
+                    {derivedProdi ? formatTag(derivedProdi) : UI_STRINGS.settings.prodiEmpty}
+                  </Badge>
+                </div>
+                <p className="text-[13px] text-[var(--muted)]">
+                  {UI_STRINGS.settings.prodiHint}
+                </p>
+              </div>
             )}
 
             {error && (
@@ -156,6 +190,17 @@ export function Settings() {
                   ? UI_STRINGS.settings.roleInternal
                   : UI_STRINGS.settings.roleExternal}
               </p>
+
+              {user.role === 'internal' && user.npm && (
+                <>
+                  <p className="mt-4 text-[13px] font-medium text-[var(--muted)]">
+                    {UI_STRINGS.settings.npmLabel}
+                  </p>
+                  <p className="mt-0.5 text-[16px] font-semibold text-[var(--text)]">
+                    {user.npm}
+                  </p>
+                </>
+              )}
             </div>
 
             <div>
@@ -172,7 +217,6 @@ export function Settings() {
           </div>
         )}
       </div>
-    </section>
+    </section >
   );
 }
-

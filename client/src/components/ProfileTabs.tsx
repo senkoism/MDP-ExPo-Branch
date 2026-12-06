@@ -22,7 +22,7 @@ export function ProfileTabs({ tabs, activeTab, onChange }: ProfileTabsProps) {
   return (
     <div
       role="tablist"
-      aria-label="Tab profil"
+      aria-label={UI_STRINGS.profile.tabsAria}
       className="flex border-b border-[var(--line)]"
     >
       {tabs.map((key) => {

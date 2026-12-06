@@ -1,8 +1,14 @@
 import { z } from 'zod';
-import { LIMITS, PRODI_TAGS } from './constants';
+import { LIMITS } from './constants';
+import { mockStudents } from './mockData';
 
 const githubRepoRegex = /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/?$/;
 const tagRegex = /^[a-z0-9_]{1,24}$/;
+
+export function isInternalEmail(email: string): boolean {
+  const lower = email.trim().toLowerCase();
+  return lower.endsWith('@mhs.mdp.ac.id') || lower.endsWith('@mdp.ac.id');
+}
 
 export function isValidHttpUrl(value: string): boolean {
   try {
@@ -92,24 +98,48 @@ export const loginSchema = z.object({
   password: z.string().min(8, 'Kata sandi minimal 8 karakter'),
 });
 
-export const registerSchema = z.object({
-  name: z.string().trim().min(1, 'Nama wajib diisi').max(LIMITS.nameMax, `Nama maksimal ${LIMITS.nameMax} karakter`),
-  email: z.string().trim().email('Masukkan email yang valid'),
-  password: z.string().min(8, 'Kata sandi minimal 8 karakter'),
-});
+export const registerSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, 'Nama wajib diisi')
+      .max(LIMITS.nameMax, `Nama maksimal ${LIMITS.nameMax} karakter`),
+    email: z.string().trim().email('Masukkan email yang valid'),
+    npm: z.string().trim().optional(),
+    password: z.string().min(8, 'Kata sandi minimal 8 karakter'),
+  })
+  .superRefine((data, ctx) => {
+    if (isInternalEmail(data.email)) {
+      const npm = data.npm?.trim() ?? '';
+      const existsInRoster = mockStudents.some((s) => s.npm === npm);
+      if (!/^\d{10}$/.test(npm) || !existsInRoster) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['npm'],
+          message: 'NPM harus 10 digit dan terdaftar di data mahasiswa MDP',
+        });
+      }
+    }
+  });
 
 export const verifyOtpSchema = z.object({
   otp: z.string().trim().regex(/^\d{6}$/, 'Kode OTP harus 6 digit angka'),
 });
 
 export const settingsProfileSchema = z.object({
-  name: z.string().trim().min(1, 'Nama wajib diisi').max(LIMITS.nameMax, `Nama maksimal ${LIMITS.nameMax} karakter`),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Nama wajib diisi')
+    .max(LIMITS.nameMax, `Nama maksimal ${LIMITS.nameMax} karakter`),
   bio: z.string().trim().max(LIMITS.bioMax, `Bio maksimal ${LIMITS.bioMax} karakter`),
-  prodi: z.enum(PRODI_TAGS).optional(),
   avatarUrl: z
     .string()
     .trim()
     .optional()
-    .refine((v) => !v || isValidHttpUrl(v), 'URL avatar harus berupa tautan http/https yang valid'),
+    .refine(
+      (v) => !v || v.startsWith('blob:') || isValidHttpUrl(v),
+      'URL avatar harus berupa tautan http/https yang valid'
+    ),
 });
-

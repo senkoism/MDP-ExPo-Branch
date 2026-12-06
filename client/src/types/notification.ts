@@ -1,5 +1,3 @@
-import type { UserSummary } from './user';
-
 export type NotificationType = 'like' | 'comment' | 'collab_invite';
 
 export interface NotificationPostSummary {
@@ -9,12 +7,11 @@ export interface NotificationPostSummary {
 
 export interface Notification {
   _id: string;
-  recipient: string;
-  actor: UserSummary;
+  recipientId: string;
+  actorId: string;
   type: NotificationType;
   post: NotificationPostSummary;
   isRead: boolean;
   createdAt: string;
   updatedAt: string;
 }
-

@@ -14,7 +14,7 @@ export function RightRail() {
           {PRODI_TAGS.map((prodi) => (
             <Link
               key={prodi}
-              to={`/search?tags=${prodi.toLowerCase()}`}
+              to={`/explore?tags=${prodi.toLowerCase()}`}
               className="rounded-full"
             >
               <Badge variant="soft" className="hover:bg-[var(--hi)] hover:text-[var(--on-hi)]">
