@@ -12,7 +12,7 @@ export interface AiDraftOutput {
   tags: string[];
 }
 
-const KNOWN_TAGS = ['if', 'si', 'dkv', 'te', 'mj', 'ak', 'web', 'react', 'iot', 'uiux', 'riset', 'mdp'];
+const KNOWN_TAGS = ['if', 'si', 'dk', 'te', 'mj', 'ak', 'web', 'react', 'iot', 'uiux', 'riset', 'mdp'];
 
 /**
  * Mock AI draft generator (replaced by POST /posts/ai-draft in Phase 7).

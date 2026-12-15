@@ -1,6 +1,6 @@
 import type { PostType, ProdiTag } from '../types/post';
 
-export const PRODI_TAGS: readonly ProdiTag[] = ['SI', 'TE', 'DKV', 'IF', 'MJ', 'AK'];
+export const PRODI_TAGS: readonly ProdiTag[] = ['SI', 'TE', 'DK', 'IF', 'MJ', 'AK'];
 
 export const POST_TYPES: readonly { value: PostType; label: string }[] = [
   { value: 'app', label: 'Aplikasi' },

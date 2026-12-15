@@ -6,14 +6,16 @@ import { prodiFromNpm } from './prodi';
 
 export const mockStudents: StudentRosterEntry[] = [
   { name: 'Ari El', npm: '2428250001' },      // 25 = IF
-  { name: 'Dewi Sari', npm: '2428280002' },   // 28 = DKV
+  { name: 'Dewi Sari', npm: '2428280002' },   // 28 = DK
   { name: 'Raka Putra', npm: '2428240003' },  // 24 = SI
   { name: 'Budi Santoso', npm: '2428270004' },// 27 = TE
   { name: 'Sinta Wijaya', npm: '2428200005' },// 20 = MJ
   { name: 'Andi Pratama', npm: '2428210006' },// 21 = AK
+  { name: 'Nadia Putri', npm: '2428250007' }, // 25 = IF
+  { name: 'Fajar Hidayat', npm: '2428280008' }, // 28 = DK
 ];
 
-// 3 users: internal (IF), internal (DKV), external
+// 3 users: internal (IF), internal (DK), external
 export const MOCK_USERS: User[] = [
   {
     _id: 'u1',
@@ -58,7 +60,7 @@ export const MOCK_USERS: User[] = [
 ];
 
 // Single source of truth: posts store authorId and collaboratorIds only.
-// Every post's prodi tag matches its author's derived prodi (u1=if, u2=dkv),
+// Every post's prodi tag matches its author's derived prodi (u1=if, u2=dk),
 // and every post's type matches derivePostType({ media, repoUrl, projectUrl }).
 export const MOCK_POSTS: Post[] = [
   {
@@ -88,7 +90,7 @@ export const MOCK_POSTS: Post[] = [
     title: 'Poster Festival Budaya Palembang',
     description:
     'Eksplorasi tipografi dan fotografi untuk tugas akhir semester. Menggabungkan motif songket dengan tata letak modern.',
-    tags: ['dkv', 'poster', 'ilustrasi'],
+    tags: ['dk', 'poster', 'ilustrasi'],
     media: [
       {
         url: 'https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=900&q=80',
@@ -145,7 +147,7 @@ export const MOCK_POSTS: Post[] = [
     title: 'Demo Antarmuka Smart Hydroponic',
     description:
     'Video demonstrasi desain antarmuka pembacaan sensor pH dan TDS secara real-time dengan kontrol pompa otomatis.',
-    tags: ['dkv', 'iot', 'uiux'],
+    tags: ['dk', 'iot', 'uiux'],
     media: [
       {
         url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
@@ -172,7 +174,7 @@ export const MOCK_POSTS: Post[] = [
     title: 'Motion Graphic Profil Universitas MDP',
     description:
       'Video animasi pendek untuk pengenalan fasilitas laboratorium dan kegiatan mahasiswa baru.',
-    tags: ['dkv', 'video', 'animasi'],
+    tags: ['dk', 'video', 'animasi'],
     media: [
       {
         url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
@@ -217,7 +219,7 @@ export const MOCK_POSTS: Post[] = [
     title: 'Sketsa UI Kampus Pintar',
     description:
       'Wireframe dan eksplorasi komponen antarmuka untuk layanan terpadu mahasiswa.',
-    tags: ['dkv', 'uiux', 'figma'],
+    tags: ['dk', 'uiux', 'figma'],
     media: [
       {
         url: 'https://images.unsplash.com/photo-1581291518633-83b4ebd1d83e?auto=format&fit=crop&w=900&q=80',
@@ -267,7 +269,7 @@ export const MOCK_POSTS: Post[] = [
     title: 'Logo Kopi Kampus MDP',
     description:
       'Identitas visual untuk kedai kopi mahasiswa dengan palet hangat dan tipografi geometris.',
-    tags: ['dkv', 'branding', 'logo'],
+    tags: ['dk', 'branding', 'logo'],
     media: [
       {
         url: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=80',
@@ -312,7 +314,7 @@ export const MOCK_POSTS: Post[] = [
     title: 'Dokumentasi Pameran Tugas Akhir',
     description:
       'Rangkaian foto kegiatan pameran karya mahasiswa di aula utama kampus.',
-    tags: ['dkv', 'fotografi', 'kampus'],
+    tags: ['dk', 'fotografi', 'kampus'],
     media: [
       {
         url: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1000&q=80',

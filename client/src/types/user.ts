@@ -2,7 +2,7 @@ export type Role = 'internal' | 'external';
 
 export type ViewRole = Role | 'guest';
 
-export type ProdiTag = 'SI' | 'TE' | 'DKV' | 'IF' | 'MJ' | 'AK';
+export type ProdiTag = 'SI' | 'TE' | 'DK' | 'IF' | 'MJ' | 'AK';
 
 export interface StudentRosterEntry {
   name: string;

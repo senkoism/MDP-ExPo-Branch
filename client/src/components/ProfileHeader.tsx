@@ -1,6 +1,7 @@
 import { Calendar } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { UI_STRINGS } from '../lib/constants';
+import { prodiFromNpm } from '../lib/prodi';
 import { formatJoinedDate } from '../lib/time';
 import type { User } from '../types/user';
 import { UserAvatar } from './UserAvatar';
@@ -21,9 +22,10 @@ export function ProfileHeader({
 }: ProfileHeaderProps) {
   const navigate = useNavigate();
 
+  const derivedProdi = prodiFromNpm(profileUser.npm);
   const headline =
     profileUser.role === 'internal'
-      ? UI_STRINGS.rails.internalHeadline(profileUser.prodi)
+      ? UI_STRINGS.rails.internalHeadline(derivedProdi)
       : UI_STRINGS.rails.externalHeadline;
 
   return (

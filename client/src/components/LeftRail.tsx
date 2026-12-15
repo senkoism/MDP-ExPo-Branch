@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { UI_STRINGS } from '../lib/constants';
+import { prodiFromNpm } from '../lib/prodi';
 import { UserAvatar } from './UserAvatar';
 import { Button } from './ui/button';
 
@@ -29,9 +30,10 @@ export function LeftRail() {
     );
   }
 
+  const derivedProdi = prodiFromNpm(user.npm);
   const headline =
     user.role === 'internal'
-      ? UI_STRINGS.rails.internalHeadline(user.prodi)
+      ? UI_STRINGS.rails.internalHeadline(derivedProdi)
       : UI_STRINGS.rails.externalHeadline;
 
   return (
