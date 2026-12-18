@@ -21,6 +21,16 @@ const envSchema = z.object({
   SMTP_USER: z.string().default(''),
   SMTP_PASS: z.string().default(''),
   MAIL_FROM: z.string().default(''),
+  GAS_MAIL_URL: z
+    .string()
+    .trim()
+    .refine(
+      (val) => val === '' || /^https?:\/\/.+/.test(val),
+      'GAS_MAIL_URL must be a valid http(s) URL'
+    )
+    .default(''),
+  GAS_MAIL_SECRET: z.string().default(''),
+  BREVO_API_KEY: z.string().default(''),
   CLOUDINARY_CLOUD_NAME: z.string().default(''),
   CLOUDINARY_API_KEY: z.string().default(''),
   CLOUDINARY_API_SECRET: z.string().default(''),
@@ -51,6 +61,9 @@ export const env = {
   smtpUser: parsed.SMTP_USER,
   smtpPass: parsed.SMTP_PASS,
   mailFrom: parsed.MAIL_FROM,
+  gasMailUrl: parsed.GAS_MAIL_URL,
+  gasMailSecret: parsed.GAS_MAIL_SECRET,
+  brevoApiKey: parsed.BREVO_API_KEY,
   cloudinaryCloudName: parsed.CLOUDINARY_CLOUD_NAME,
   cloudinaryApiKey: parsed.CLOUDINARY_API_KEY,
   cloudinaryApiSecret: parsed.CLOUDINARY_API_SECRET,
