@@ -1,10 +1,11 @@
 import cors from 'cors';
-import express from 'express';
+import express, { type Express, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import authRoutes from './routes/auth.js';
 
-export function createApp() {
+export function createApp(): Express {
   const app = express();
 
   app.use(helmet());
@@ -17,7 +18,7 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true }));
 
-  const healthHandler = (_req, res) => {
+  const healthHandler = (_req: Request, res: Response): void => {
     res.json({
       success: true,
       data: {
@@ -29,6 +30,8 @@ export function createApp() {
 
   app.get('/health', healthHandler);
   app.get('/api/health', healthHandler);
+
+  app.use('/api/auth', authRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

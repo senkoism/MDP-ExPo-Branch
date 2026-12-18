@@ -1,8 +1,8 @@
+import { createApp } from './app.js';
 import { connectDB } from './config/db.js';
 import { env } from './config/env.js';
-import { createApp } from './app.js';
 
-async function start() {
+async function start(): Promise<void> {
   if (env.mongoUri) {
     await connectDB();
   } else {
@@ -15,7 +15,7 @@ async function start() {
   });
 }
 
-start().catch((err) => {
+start().catch((err: unknown) => {
   console.error('Failed to start server:', err);
   process.exit(1);
 });

@@ -1,11 +1,22 @@
+import type { NextFunction, Request, Response } from 'express';
+import type { ZodType } from 'zod';
+import type { ErrorDetail } from './errorHandler.js';
+import type { ValidatedRequestData } from '../types/express.js';
+
+export interface ValidationSchemas {
+  body?: ZodType;
+  query?: ZodType;
+  params?: ZodType;
+}
+
 /**
  * Validates req.body, req.query, and req.params against Zod schemas.
  * Attaches parsed values back onto req.validated (and req.body when provided).
  */
-export function validate({ body, query, params } = {}) {
-  return (req, res, next) => {
-    const details = [];
-    const validated = {};
+export function validate({ body, query, params }: ValidationSchemas = {}) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const details: ErrorDetail[] = [];
+    const validated: ValidatedRequestData = {};
 
     if (params) {
       const result = params.safeParse(req.params);
@@ -51,15 +62,16 @@ export function validate({ body, query, params } = {}) {
     }
 
     if (details.length > 0) {
-      return res.status(400).json({
+      res.status(400).json({
         success: false,
         message: details[0]?.message || 'Validation failed',
         details,
       });
+      return;
     }
 
     req.validated = validated;
-    return next();
+    next();
   };
 }
 

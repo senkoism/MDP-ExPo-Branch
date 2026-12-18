@@ -4,9 +4,12 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "nodemon src/server.js",
-    "start": "node src/server.js",
-    "seed": "node scripts/seed.js",
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "seed": "tsx scripts/seed.ts",
+    "fetch-roster": "tsx scripts/fetch-roster.ts",
     "lint": "oxlint"
   },
   "dependencies": {
@@ -24,7 +27,15 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "nodemon": "^3.1.10",
-    "oxlint": "^1.51.0"
+    "@types/bcrypt": "^5.0.2",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.1",
+    "@types/jsonwebtoken": "^9.0.9",
+    "@types/multer": "^1.4.12",
+    "@types/node": "^24.0.0",
+    "@types/nodemailer": "^6.4.17",
+    "oxlint": "^1.51.0",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3"
   }
 }

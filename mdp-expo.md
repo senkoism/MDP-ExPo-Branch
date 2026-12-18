@@ -36,14 +36,15 @@ Scale: small student project. **Prefer simple, readable code over clever or scal
 | 3rd-party APIs | **Gemini API** (AI post drafting), **Nodemailer/SMTP** (OTP and notifications), **GitHub API** (repo info on Post Detail; repo must be public) |
 | Deployment | **Vercel** (frontend), **Railway/Render** (backend), **MongoDB Atlas** (DB) |
 
-**Do not swap or add major technology.** No Next.js, Redux, Prisma, PostgreSQL, Firebase, Supabase, Socket.io, or GraphQL unless approved. The **client is TypeScript**; the **server stays JavaScript** (see §9).
+**Do not swap or add major technology.** No Next.js, Redux, Prisma, PostgreSQL, Firebase, Supabase, Socket.io, or GraphQL unless approved. **Both client and server use TypeScript** (`strict: true`, see §9).
 
 ### Dependency rule
 - **Client allowed by default:** `react`, `react-dom`, `react-router-dom`, `axios`, `@tanstack/react-query` (optional), `tailwindcss`, shadcn/ui and its own dependencies (`lucide-react`, `class-variance-authority`, `clsx`, `tailwind-merge`), `zod` (optional, for forms). **TypeScript tooling (dev):** `typescript`, `@types/react`, `@types/react-dom`, `@types/node`, `typescript-eslint`.
-- **Server allowed by default:** `express`, `mongoose`, `zod`, `jsonwebtoken`, `bcrypt`, `multer`, `cloudinary`, `nodemailer`, `cors`, `helmet`, `express-rate-limit`, `dotenv`, `nodemon` (dev).
-- **Server dev tooling:** `oxlint` (same linter as the client). No HTTP client package on the server: use Node's built-in `fetch` for Gemini and GitHub, and Cloudinary's `upload_stream` with Multer memory storage (no extra storage package).
+- **Server allowed by default:** `express`, `mongoose`, `zod`, `jsonwebtoken`, `bcrypt`, `multer`, `cloudinary`, `nodemailer`, `cors`, `helmet`, `express-rate-limit`, `dotenv`.
+- **Server dev tooling:** `typescript`, `tsx`, `@types/node`, `@types/express`, `@types/cors`, `@types/jsonwebtoken`, `@types/bcrypt`, `@types/multer`, `@types/nodemailer`, and `oxlint` (same linter as the client). No HTTP client package on the server: use Node's built-in `fetch` for Gemini and GitHub, and Cloudinary's `upload_stream` with Multer memory storage (no extra storage package).
 - **Fonts and icons:** fonts come from a Google Fonts link in `client/index.html` (Bricolage Grotesque, DM Sans). Icons come from `lucide-react` only. No other icon or font library.
 - **Do not add any other package without asking.** If you think you need one, state which one and why, then wait for approval.
+- **MDP student lookup** (`NPM_LOOKUP_URL`, used only to verify an NPM at internal registration)
 
 ---
 
@@ -446,7 +447,7 @@ Modeled on the X composer. shadcn `Dialog`, full-screen on phones.
 | Model | Fields |
 |---|---|
 | `User` | `name` (max 60), `email` (unique), `passwordHash`, `role` (`internal` \| `external`), `npm` (internal users only, unique, 10 digits), `prodi` (one of SI, TE, DK, IF, MJ, AK; **derived from `npm`, never taken from the client**), `avatarUrl`, `bio` (max 200), `isVerified`, `otp` (`codeHash`, `expiresAt`, `lastSentAt`), `savedPosts` ([Post]), `pinnedPost` (Post, optional, max 1), timestamps |
-| `Student` (roster, dummy for now) | `name`, `npm` (unique). Source of truth for who may register as internal. |
+| `Student` (roster) | `name`, `npm` (unique). Source of truth for who may register as internal. Filled by `npm run seed` from a local file (`server/data/students.csv`, never committed), and, if `NPM_LOOKUP_URL` is set, by one-off lookups for NPMs not found locally (upsert). |
 | `Post` | `author` (User), `type` (derived, never sent by the client: `app` \| `photo` \| `video` \| `paper`), `title` (max 100), `description` (max 1000), `tags` ([String], lowercase, no `#`: up to 5 free hashtags plus up to 6 prodi codes), `manualProdiTags` ([String], the prodi codes the author added by hand), `media` ([{ `url`, `publicId`, `resourceType`, `width`?, `height`? }], 0 to 4 items), `links` ([String], 0 to 3 `http`/`https` URLs), `collaborators` ([User]), `likes` ([User]), `shareCount`, `commentCount`, timestamps |
 | `Comment` | `post` (Post), `author` (User), `text`, timestamps |
 | `Notification` | `recipient` (User), `actor` (User), `type` (`like` \| `comment` \| `collab_invite`), `post` (Post), `isRead`, timestamps |
@@ -533,21 +534,26 @@ mdp-expo/
 │       ├── index.css              # design tokens (light + dark), Tailwind base, font setup
 │       ├── vite-env.d.ts          # typing for import.meta.env (VITE_API_URL)
 │       └── main.tsx
-├── server/                        # Express
+├── server/                        # Express + TypeScript
 │   ├── .oxlintrc.json
+│   ├── tsconfig.json
+│   ├── tsconfig.build.json
 │   ├── scripts/
-│   │   └── seed.js                # npm run seed (Student roster)
+│   │   ├── fetch-roster.ts        # npm run fetch-roster (optional CSV import)
+│   │   └── seed.ts                # npm run seed (Student roster)
+│   ├── data/                      # students.csv (git-ignored, real roster)
 │   └── src/
-│       ├── config/                # env.js, db.js, cloudinary.js, mailer.js
+│       ├── config/                # env.ts, db.ts, cloudinary.ts, mailer.ts
 │       ├── models/                # User, Student, Post, Comment, Notification
 │       ├── routes/                # auth, posts, comments, users, notifications
 │       ├── controllers/           # thin: parse request, call service, send response
-│       ├── services/              # otp, github, gemini, notification, upload
+│       ├── services/              # otp, github, gemini, notification, upload, studentLookup
 │       ├── middleware/            # requireAuth, optionalAuth, requireRole, validate, upload, errorHandler
 │       ├── validators/            # Zod schemas
-│       ├── lib/                   # small helpers: prodi.js (prodiFromNpm, PRODI_BY_CODE), postType.js (derivePostType), pagination, regex escape
-│       ├── app.js
-│       └── server.js
+│       ├── types/                 # express.d.ts
+│       ├── lib/                   # small helpers: prodi.ts (prodiFromNpm, PRODI_BY_CODE), postType.ts (derivePostType), pagination, regex escape
+│       ├── app.ts
+│       └── server.ts
 ├── design/
 │   └── MDP_ExPo_UI_Kit_v2.html    # visual reference for colors and components (do not ship)
 └── mdp-expo.md                    # this file
@@ -572,6 +578,7 @@ CLOUDINARY_API_SECRET=
 GEMINI_API_KEY=
 GITHUB_TOKEN=               # optional, raises GitHub rate limit
 INTERNAL_EMAIL_DOMAINS=mhs.mdp.ac.id     # comma-separated, no @
+NPM_LOOKUP_URL=https://apps2.mdp.ac.id/sipenamas/lppm/lookupmhs
 ```
 **`client/.env`**
 ```text
@@ -580,7 +587,7 @@ VITE_API_URL=http://localhost:5000/api
 Never hard-code secrets. Never commit `.env`. Provide `.env.example` files.
 
 ### Coding rules
-- **Language:** **Client: TypeScript** (`.ts` / `.tsx`, `strict: true`). **Server: JavaScript** (ES modules). Code, identifiers, and comments in **English**.
+- **Language:** **Client: TypeScript** (`.ts` / `.tsx`, `strict: true`). **Server: TypeScript** (`.ts`, `strict: true`, ES modules). Code, identifiers, and comments in **English**.
 - **Types (client):** define shared types in `src/types/` (`User`, `Post`, `Comment`, `Notification`, `ApiResponse<T>`, `Role`, `ViewRole` (`'internal' | 'external' | 'guest'`), `PostType`, `ProdiTag`) so they mirror the models in §6. Type all props, hooks, context values, and API function return values.
 - **No shortcuts:** no `any`, no `@ts-ignore`, no non-null `!` assertions without a clear reason. Use `unknown` and narrow it. Use union types for fixed values (e.g. `type PostType = 'app' | 'photo' | 'video' | 'paper'`).
 - **Separation:** pages do not call axios directly. Pages → hooks/api → backend. On the server: routes → controllers → services → models.
@@ -600,9 +607,11 @@ Never hard-code secrets. Never commit `.env`. Provide `.env.example` files.
 # server
 cd server
 npm install                    # install dependencies
-npm run dev                    # start API with nodemon
-npm start                      # start API (production)
-npm run seed                   # seed the dummy Student roster (idempotent)
+npm run dev                    # start API with tsx watch
+npm run typecheck              # tsc --noEmit, must pass with no errors
+npm run build                  # compile TypeScript to server/dist/
+npm start                      # start API (production, node dist/server.js)
+npm run seed                   # seed the Student roster (idempotent)
 npm run lint                   # must pass with no errors
 
 # client
@@ -645,10 +654,10 @@ npm run preview                # preview production build
 | **Settings** | Tabs Profil and Akun only (see F13). |
 | **Green / red** | Tokens `--ok` (green) and `--bad` (red), proposed values in §5. Used **only** by `ConfirmDialog`: "Ya" = green, "Tidak" = red. Nowhere else. Ask the owner before changing the values or using them elsewhere. |
 | **NPM and prodi** | NPM = 10 digits, digits 5 and 6 = prodi code: `20` MJ, `21` AK, `24` SI, `25` IF, `27` TE, `28` DK. An unknown code means no prodi. Prodi is read-only everywhere. |
-| **Student roster** | Dummy `mockStudents` (`name`, `npm`) for now. Where the real roster comes from (Simponi export, CSV, API) is **ASK OWNER**, and so is whether the student email contains the NPM. Internal registration needs an NPM from the roster. |
+| **Student roster** | Registration checks the local `Student` collection. It is filled by `npm run seed` from `server/data/students.csv` (columns `name,npm`; the file is git-ignored and never committed). If an NPM is not found locally and `NPM_LOOKUP_URL` is set, the server may do ONE lookup for that single NPM, called only from the server, and upsert the result; if the lookup is unreachable, return 503. Never bulk-crawl or enumerate NPMs against the lookup. Student emails follow `<name without spaces, lowercase>_<NPM>@<internal domain>` (example: `arvinfulvianocahya_2428240004@mhs.mdp.ac.id`); the 10 digits after the last `_` must equal the submitted NPM, otherwise 400. Do not log NPMs or names beyond what is needed. In development with no CSV and no `NPM_LOOKUP_URL`, seed the 8 dummy students from the client's `mockStudents`. |
 | **Campus info** | Links and handles come from the owner: mdp.ac.id, simponi.mdp.ac.id, spon.mdp.ac.id, email kuliah@mdp.ac.id, Facebook MDPUniversity, Instagram universitasmdp, YouTube MDPTVindonesia. SPON has no spelled-out name on screen (not known). Ask the owner before adding any other fact about the campus. The card is part of the RightRail, so it shows on Beranda, Post Detail, and Profile at 940px and wider. |
 | **Phone composer** | Full-screen like X (Posting at the top right, toolbar docked at the bottom). Entry point: the `+` in the `MobileHeader`. No floating button. Ask the owner if one is also wanted. |
-| **TypeScript** | **Client uses TypeScript (strict).** Server stays plain JavaScript. If the owner wants the server in TypeScript too, ask first and migrate as a separate task. |
+| **TypeScript** | **Both client and server use TypeScript (`strict: true`).** Server compiles to `server/dist/` via `npm run build` and runs in dev via `tsx`. |
 | **JWT** | Bearer header, expires per `JWT_EXPIRES_IN`. No refresh tokens, no cookies. |
 | **Student roster seed** | `npm run seed` upserts the 8 dummy students from the client's `mockStudents`. Real source is still ASK OWNER. |
 | **Dev OTP** | When `NODE_ENV !== 'production'` and SMTP is not configured, log the OTP to the server console instead of failing. Never in production. |
