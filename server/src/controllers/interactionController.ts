@@ -6,6 +6,7 @@ import { AppError } from '../middleware/errorHandler.js';
 import { Comment, type IComment } from '../models/Comment.js';
 import { Post } from '../models/Post.js';
 import { User } from '../models/User.js';
+import { createCommentNotification, createLikeNotification } from '../services/notification.js';
 import type { CreateCommentBody, PaginationQueryInput } from '../validators/interaction.js';
 import { formatPostResponse } from './postController.js';
 
@@ -64,6 +65,10 @@ export async function toggleLike(req: Request, res: Response, next: NextFunction
 
     if (!updated) {
       throw new AppError(404, 'Postingan tidak ditemukan');
+    }
+
+    if (!alreadyLiked) {
+      await createLikeNotification(post.author, req.user._id, post._id);
     }
 
     res.json({
@@ -133,6 +138,7 @@ export async function createComment(req: Request, res: Response, next: NextFunct
     });
 
     await Post.updateOne({ _id: post._id }, { $inc: { commentCount: 1 } });
+    await createCommentNotification(post.author, req.user._id, post._id);
 
     const populated = await Comment.findById(created._id).populate(
       'author',

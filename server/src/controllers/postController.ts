@@ -7,6 +7,7 @@ import { escapeRegex } from '../lib/regex.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { Post, type IPost } from '../models/Post.js';
 import { Comment } from '../models/Comment.js';
+import { Notification } from '../models/Notification.js';
 import { User, type IUser } from '../models/User.js';
 import { deleteCloudinaryAsset, uploadBufferToCloudinary, type UploadedMediaResult } from '../services/upload.js';
 import type { ListPostsQuery, PostBody, SearchPostsQuery } from '../validators/post.js';
@@ -385,6 +386,7 @@ export async function deletePost(req: Request, res: Response, next: NextFunction
 
     await Promise.all([
       Comment.deleteMany({ post: post._id }),
+      Notification.deleteMany({ post: post._id }),
       User.updateMany({ savedPosts: post._id }, { $pull: { savedPosts: post._id } }),
       User.updateMany({ pinnedPost: post._id }, { $set: { pinnedPost: null } }),
       Post.deleteOne({ _id: post._id }),
@@ -393,6 +395,61 @@ export async function deletePost(req: Request, res: Response, next: NextFunction
     res.json({
       success: true,
       message: 'Postingan berhasil dihapus',
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function pinPost(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!req.user) {
+      throw new AppError(401, 'Autentikasi diperlukan');
+    }
+
+    const { id } = req.params;
+    const post = await Post.findById(id);
+    if (!post) {
+      throw new AppError(404, 'Postingan tidak ditemukan');
+    }
+    if (String(post.author) !== String(req.user._id)) {
+      throw new AppError(403, 'Hanya pemilik yang dapat menyematkan postingan');
+    }
+
+    await User.updateOne({ _id: req.user._id }, { $set: { pinnedPost: post._id } });
+
+    res.json({
+      success: true,
+      data: { pinnedPost: post._id },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function unpinPost(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!req.user) {
+      throw new AppError(401, 'Autentikasi diperlukan');
+    }
+
+    const { id } = req.params;
+    const post = await Post.findById(id);
+    if (!post) {
+      throw new AppError(404, 'Postingan tidak ditemukan');
+    }
+    if (String(post.author) !== String(req.user._id)) {
+      throw new AppError(403, 'Hanya pemilik yang dapat melepas sematan postingan');
+    }
+
+    await User.updateOne(
+      { _id: req.user._id, pinnedPost: post._id },
+      { $set: { pinnedPost: null } }
+    );
+
+    res.json({
+      success: true,
+      data: { pinnedPost: null },
     });
   } catch (err) {
     next(err);

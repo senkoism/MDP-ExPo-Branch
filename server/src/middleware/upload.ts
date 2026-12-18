@@ -77,3 +77,25 @@ export function uploadPostMedia(req: Request, res: Response, next: NextFunction)
   });
 }
 
+const avatarUpload = multer({
+  storage,
+  limits: {
+    files: 1,
+    fileSize: MAX_IMAGE_BYTES,
+  },
+}).single('avatar');
+
+export function uploadAvatar(req: Request, res: Response, next: NextFunction): void {
+  avatarUpload(req, res, (err: unknown) => {
+    if (err) {
+      next(err);
+      return;
+    }
+    if (req.file && !IMAGE_MIMES.has(req.file.mimetype)) {
+      next(new AppError(400, 'Format avatar harus JPG, PNG, atau WebP (maksimal 5 MB)'));
+      return;
+    }
+    next();
+  });
+}
+

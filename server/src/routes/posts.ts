@@ -4,7 +4,9 @@ import {
   deletePost,
   getPostById,
   listPosts,
+  pinPost,
   searchPosts,
+  unpinPost,
   updatePost,
 } from '../controllers/postController.js';
 import {
@@ -57,6 +59,21 @@ router.delete(
   requireRole('internal'),
   validate({ params: postIdParamSchema }),
   deletePost
+);
+
+router.post(
+  '/:id/pin',
+  requireAuth,
+  requireRole('internal'),
+  validate({ params: postIdParamSchema }),
+  pinPost
+);
+router.delete(
+  '/:id/pin',
+  requireAuth,
+  requireRole('internal'),
+  validate({ params: postIdParamSchema }),
+  unpinPost
 );
 
 router.post('/:id/like', requireAuth, validate({ params: postIdParamSchema }), toggleLike);

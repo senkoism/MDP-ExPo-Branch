@@ -5,8 +5,10 @@ import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import authRoutes from './routes/auth.js';
 import commentRoutes from './routes/comments.js';
+import notificationRoutes from './routes/notifications.js';
 import postRoutes from './routes/posts.js';
 import savedRoutes from './routes/saved.js';
+import userRoutes from './routes/users.js';
 
 export function createApp(): Express {
   const app = express();
@@ -38,6 +40,8 @@ export function createApp(): Express {
   app.use('/api/posts', postRoutes);
   app.use('/api/comments', commentRoutes);
   app.use('/api/saved', savedRoutes);
+  app.use('/api/users', userRoutes);
+  app.use('/api/notifications', notificationRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
