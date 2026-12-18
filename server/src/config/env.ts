@@ -39,10 +39,6 @@ const envSchema = z.object({
 
 const parsed = envSchema.parse(process.env);
 
-if (parsed.NODE_ENV === 'production' && !parsed.NPM_LOOKUP_URL) {
-  throw new Error('NPM_LOOKUP_URL is required in production.');
-}
-
 export const env = {
   nodeEnv: parsed.NODE_ENV,
   port: parsed.PORT,

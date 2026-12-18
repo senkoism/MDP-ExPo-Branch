@@ -5,10 +5,8 @@ import type { HydratedDocument } from 'mongoose';
 import { env } from '../config/env.js';
 import { prodiFromNpm, type ProdiTag } from '../lib/prodi.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { Student } from '../models/Student.js';
 import { User, type IUser } from '../models/User.js';
 import { createOtpPayload, OTP_COOLDOWN_MS, sendOtpEmail } from '../services/otp.js';
-import { lookupStudentByNpm } from '../services/studentLookup.js';
 import type {
   LoginBody,
   RegisterBody,
@@ -74,28 +72,10 @@ export async function register(req: Request, res: Response, next: NextFunction):
         throw new AppError(400, 'NPM tidak sesuai dengan email');
       }
 
-      // Check if NPM is already used by another user before calling external lookup
+      // Check if NPM is already used by another user
       const existingByNpm = await User.findOne({ npm });
       if (existingByNpm && (existingByNpm.email !== email || existingByNpm.isVerified)) {
         throw new AppError(409, 'NPM sudah terdaftar');
-      }
-
-      // Local-first Student roster check
-      let student = await Student.findOne({ npm });
-      if (!student) {
-        if (env.npmLookupUrl) {
-          const lookedUp = await lookupStudentByNpm(npm);
-          if (!lookedUp) {
-            throw new AppError(400, 'NPM tidak terdaftar di data mahasiswa MDP');
-          }
-          student = await Student.findOneAndUpdate(
-            { npm: lookedUp.npm },
-            { $set: { name: lookedUp.name, npm: lookedUp.npm } },
-            { upsert: true, new: true }
-          );
-        } else {
-          throw new AppError(400, 'NPM tidak terdaftar di data mahasiswa MDP');
-        }
       }
 
       verifiedNpm = npm;
