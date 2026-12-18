@@ -1,8 +1,10 @@
 import { Router } from 'express';
 import {
+  createAiDraft,
   createPost,
   deletePost,
   getPostById,
+  getPostRepoInfo,
   listPosts,
   pinPost,
   searchPosts,
@@ -24,6 +26,7 @@ import {
   paginationQuerySchema,
 } from '../validators/interaction.js';
 import {
+  aiDraftBodySchema,
   listPostsQuerySchema,
   postBodySchema,
   postIdParamSchema,
@@ -34,7 +37,15 @@ const router = Router();
 
 router.get('/', optionalAuth, validate({ query: listPostsQuerySchema }), listPosts);
 router.get('/search', optionalAuth, validate({ query: searchPostsQuerySchema }), searchPosts);
+router.post(
+  '/ai-draft',
+  requireAuth,
+  requireRole('internal'),
+  validate({ body: aiDraftBodySchema }),
+  createAiDraft
+);
 router.get('/:id', optionalAuth, validate({ params: postIdParamSchema }), getPostById);
+router.get('/:id/repo', validate({ params: postIdParamSchema }), getPostRepoInfo);
 
 router.post(
   '/',

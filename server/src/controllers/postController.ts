@@ -9,8 +9,11 @@ import { Post, type IPost } from '../models/Post.js';
 import { Comment } from '../models/Comment.js';
 import { Notification } from '../models/Notification.js';
 import { User, type IUser } from '../models/User.js';
+import { generateAiDraft } from '../services/gemini.js';
+import { extractGitHubOwnerRepo, fetchGitHubRepoInfo } from '../services/github.js';
+import { createCollabNotifications } from '../services/notification.js';
 import { deleteCloudinaryAsset, uploadBufferToCloudinary, type UploadedMediaResult } from '../services/upload.js';
-import type { ListPostsQuery, PostBody, SearchPostsQuery } from '../validators/post.js';
+import type { AiDraftBody, ListPostsQuery, PostBody, SearchPostsQuery } from '../validators/post.js';
 
 interface PopulatedPerson {
   _id: Types.ObjectId;
@@ -277,6 +280,10 @@ export async function createPost(req: Request, res: Response, next: NextFunction
       throw new AppError(500, 'Gagal memuat postingan');
     }
 
+    if (collabIds.length > 0) {
+      await createCollabNotifications(collabIds, req.user._id, created._id);
+    }
+
     res.status(201).json({
       success: true,
       data: formatPostResponse(populated, req.user),
@@ -333,6 +340,9 @@ export async function updatePost(req: Request, res: Response, next: NextFunction
       ])
     );
 
+    const previousCollabSet = new Set(post.collaborators.map((cid) => String(cid)));
+    const newlyAddedCollabs = collabIds.filter((cid) => !previousCollabSet.has(String(cid)));
+
     post.type = derivePostType({
       media: post.media,
       links: body.links,
@@ -345,6 +355,10 @@ export async function updatePost(req: Request, res: Response, next: NextFunction
     post.collaborators = collabIds;
 
     await post.save();
+
+    if (newlyAddedCollabs.length > 0) {
+      await createCollabNotifications(newlyAddedCollabs, req.user._id, post._id);
+    }
 
     const populated = await Post.findById(post._id)
       .populate('author', '_id name avatarUrl prodi')
@@ -450,6 +464,55 @@ export async function unpinPost(req: Request, res: Response, next: NextFunction)
     res.json({
       success: true,
       data: { pinnedPost: null },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getPostRepoInfo(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { id } = req.params;
+    const post = await Post.findById(id).select('links');
+    if (!post) {
+      throw new AppError(404, 'Postingan tidak ditemukan');
+    }
+
+    const firstGitHubUrl = post.links.find((url) => extractGitHubOwnerRepo(url) !== null);
+    if (!firstGitHubUrl) {
+      throw new AppError(404, 'Info repo tidak tersedia');
+    }
+
+    const repoInfo = await fetchGitHubRepoInfo(firstGitHubUrl);
+    res.json({
+      success: true,
+      data: repoInfo,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createAiDraft(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const body = req.body as AiDraftBody;
+    const draft = await generateAiDraft({
+      context: body.context,
+      title: body.title,
+      description: body.description,
+    });
+
+    res.json({
+      success: true,
+      data: draft,
     });
   } catch (err) {
     next(err);

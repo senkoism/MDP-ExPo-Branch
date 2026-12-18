@@ -3,15 +3,28 @@ import {
   getUserCollaborations,
   getUserPosts,
   getUserProfile,
+  searchInternalUsers,
   updateMyProfile,
 } from '../controllers/userController.js';
-import { optionalAuth, requireAuth } from '../middleware/auth.js';
+import { optionalAuth, requireAuth, requireRole } from '../middleware/auth.js';
 import { uploadAvatar } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
 import { paginationQuerySchema } from '../validators/interaction.js';
-import { updateProfileBodySchema, userIdParamSchema } from '../validators/user.js';
+import {
+  searchUsersQuerySchema,
+  updateProfileBodySchema,
+  userIdParamSchema,
+} from '../validators/user.js';
 
 const router = Router();
+
+router.get(
+  '/search',
+  requireAuth,
+  requireRole('internal'),
+  validate({ query: searchUsersQuerySchema }),
+  searchInternalUsers
+);
 
 router.patch(
   '/me',

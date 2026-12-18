@@ -17,3 +17,9 @@ export const notificationIdParamSchema = z.object({
   id: z.string().regex(OBJECT_ID_RE, 'ID notifikasi tidak valid'),
 });
 
+export const searchUsersQuerySchema = z.object({
+  q: z.string().trim().max(60).default(''),
+});
+
+export type SearchUsersQuery = z.infer<typeof searchUsersQuerySchema>;
+

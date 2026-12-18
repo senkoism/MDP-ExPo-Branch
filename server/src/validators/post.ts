@@ -116,3 +116,15 @@ export const searchPostsQuerySchema = z.object({
 
 export type SearchPostsQuery = z.infer<typeof searchPostsQuerySchema>;
 
+export const aiDraftBodySchema = z.object({
+  context: z
+    .string()
+    .trim()
+    .min(10, 'Ceritakan proyekmu minimal 10 karakter')
+    .max(500, 'Ceritakan proyekmu maksimal 500 karakter'),
+  title: z.string().trim().max(100).optional(),
+  description: z.string().trim().max(1000).optional(),
+});
+
+export type AiDraftBody = z.infer<typeof aiDraftBodySchema>;
+

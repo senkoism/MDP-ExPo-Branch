@@ -1,12 +1,58 @@
 import type { NextFunction, Request, Response } from 'express';
 import { parsePagination } from '../lib/pagination.js';
+import { escapeRegex } from '../lib/regex.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { Post } from '../models/Post.js';
 import { User } from '../models/User.js';
 import { deleteCloudinaryAsset, uploadBufferToCloudinary } from '../services/upload.js';
 import type { PaginationQueryInput } from '../validators/interaction.js';
-import type { UpdateProfileBody } from '../validators/user.js';
+import type { SearchUsersQuery, UpdateProfileBody } from '../validators/user.js';
 import { formatPostResponse } from './postController.js';
+
+export async function searchInternalUsers(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    if (!req.user) {
+      throw new AppError(401, 'Autentikasi diperlukan');
+    }
+
+    const query = (req.validated?.query ?? req.query) as SearchUsersQuery;
+    const q = (query.q ?? '').trim();
+
+    const filter: Record<string, unknown> = {
+      role: 'internal',
+      isVerified: true,
+      _id: { $ne: req.user._id },
+    };
+
+    if (q) {
+      const pattern = new RegExp(escapeRegex(q), 'i');
+      filter.$or = [{ name: pattern }, { npm: pattern }];
+    }
+
+    const users = await User.find(filter)
+      .sort({ name: 1 })
+      .limit(10)
+      .select('_id name avatarUrl prodi');
+
+    res.json({
+      success: true,
+      data: {
+        items: users.map((u) => ({
+          _id: u._id,
+          name: u.name,
+          avatarUrl: u.avatarUrl || '',
+          ...(u.prodi ? { prodi: u.prodi } : {}),
+        })),
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
 
 export async function getUserProfile(
   req: Request,
