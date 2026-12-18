@@ -103,3 +103,16 @@ export const listPostsQuerySchema = z.object({
 
 export type ListPostsQuery = z.infer<typeof listPostsQuerySchema>;
 
+export const searchPostsQuerySchema = z.object({
+  page: z.coerce.number().int().positive().optional(),
+  limit: z.coerce.number().int().positive().max(50).optional(),
+  q: z.string().trim().max(100).optional(),
+  tags: z.string().trim().optional(),
+  type: z.preprocess(
+    (val) => (val === '' ? undefined : val),
+    z.enum(['app', 'photo', 'video', 'paper']).optional()
+  ),
+});
+
+export type SearchPostsQuery = z.infer<typeof searchPostsQuerySchema>;
+

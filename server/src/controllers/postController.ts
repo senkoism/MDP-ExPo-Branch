@@ -3,11 +3,12 @@ import { Types, type HydratedDocument } from 'mongoose';
 import { parsePagination } from '../lib/pagination.js';
 import { derivePostType } from '../lib/postType.js';
 import { derivePostProdiTags, prodiFromNpm, type ProdiTag } from '../lib/prodi.js';
+import { escapeRegex } from '../lib/regex.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { Post, type IPost } from '../models/Post.js';
 import { User, type IUser } from '../models/User.js';
 import { deleteCloudinaryAsset, uploadBufferToCloudinary, type UploadedMediaResult } from '../services/upload.js';
-import type { ListPostsQuery, PostBody } from '../validators/post.js';
+import type { ListPostsQuery, PostBody, SearchPostsQuery } from '../validators/post.js';
 
 interface PopulatedPerson {
   _id: Types.ObjectId;
@@ -108,6 +109,61 @@ export async function listPosts(req: Request, res: Response, next: NextFunction)
         filter.tags = { $in: tagList };
       }
     }
+
+    const [items, total] = await Promise.all([
+      Post.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .populate('author', '_id name avatarUrl prodi')
+        .populate('collaborators', '_id name avatarUrl prodi'),
+      Post.countDocuments(filter),
+    ]);
+
+    res.json({
+      success: true,
+      data: {
+        items: items.map((post) => formatPostResponse(post, req.user)),
+        page,
+        limit,
+        total,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function searchPosts(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const query = (req.validated?.query ?? req.query) as SearchPostsQuery;
+    const { page, limit, skip } = parsePagination(query);
+
+    const conditions: Record<string, unknown>[] = [];
+
+    if (query.type) {
+      conditions.push({ type: query.type });
+    }
+
+    if (query.tags) {
+      const tagList = query.tags
+        .split(',')
+        .map((t) => t.trim().replace(/^#+/, '').toLowerCase())
+        .filter(Boolean);
+      if (tagList.length > 0) {
+        conditions.push({ tags: { $in: tagList } });
+      }
+    }
+
+    const cleanedQ = (query.q ?? '').trim().replace(/^#+/, '');
+    if (cleanedQ) {
+      const pattern = new RegExp(escapeRegex(cleanedQ), 'i');
+      conditions.push({
+        $or: [{ title: pattern }, { tags: pattern }],
+      });
+    }
+
+    const filter = conditions.length > 0 ? { $and: conditions } : {};
 
     const [items, total] = await Promise.all([
       Post.find(filter)
