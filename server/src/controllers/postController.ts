@@ -1,0 +1,343 @@
+import type { NextFunction, Request, Response } from 'express';
+import { Types, type HydratedDocument } from 'mongoose';
+import { parsePagination } from '../lib/pagination.js';
+import { derivePostType } from '../lib/postType.js';
+import { derivePostProdiTags, prodiFromNpm, type ProdiTag } from '../lib/prodi.js';
+import { AppError } from '../middleware/errorHandler.js';
+import { Post, type IPost } from '../models/Post.js';
+import { User, type IUser } from '../models/User.js';
+import { deleteCloudinaryAsset, uploadBufferToCloudinary, type UploadedMediaResult } from '../services/upload.js';
+import type { ListPostsQuery, PostBody } from '../validators/post.js';
+
+interface PopulatedPerson {
+  _id: Types.ObjectId;
+  name: string;
+  avatarUrl?: string;
+  prodi?: ProdiTag;
+}
+
+function formatPerson(person: PopulatedPerson | null | undefined) {
+  if (!person) {
+    return {
+      _id: null,
+      name: 'Pengguna',
+      avatarUrl: '',
+      prodi: undefined,
+    };
+  }
+  return {
+    _id: person._id,
+    name: person.name,
+    avatarUrl: person.avatarUrl || '',
+    ...(person.prodi ? { prodi: person.prodi } : {}),
+  };
+}
+
+export function formatPostResponse(
+  post: HydratedDocument<IPost>,
+  viewer?: HydratedDocument<IUser> | null
+) {
+  const authorDoc = post.author as unknown as PopulatedPerson;
+  const collabDocs = (post.collaborators as unknown as PopulatedPerson[]) || [];
+  const likes = post.likes || [];
+
+  const viewerId = viewer ? String(viewer._id) : null;
+  const likedByMe = viewerId ? likes.some((id) => String(id) === viewerId) : false;
+  const savedByMe = viewer
+    ? (viewer.savedPosts || []).some((id) => String(id) === String(post._id))
+    : false;
+
+  return {
+    _id: post._id,
+    author: formatPerson(authorDoc),
+    type: post.type,
+    title: post.title,
+    description: post.description,
+    tags: post.tags,
+    manualProdiTags: post.manualProdiTags,
+    media: post.media,
+    links: post.links,
+    collaborators: collabDocs.map(formatPerson),
+    likeCount: likes.length,
+    commentCount: post.commentCount,
+    shareCount: post.shareCount,
+    likedByMe,
+    savedByMe,
+    createdAt: post.createdAt,
+    updatedAt: post.updatedAt,
+  };
+}
+
+async function resolveValidCollaborators(
+  collaboratorIds: string[],
+  authorId: string
+): Promise<{ ids: Types.ObjectId[]; prodis: Array<ProdiTag | undefined> }> {
+  const uniqueIds = Array.from(new Set(collaboratorIds)).filter((id) => id !== authorId);
+  if (uniqueIds.length === 0) {
+    return { ids: [], prodis: [] };
+  }
+
+  const users = await User.find({
+    _id: { $in: uniqueIds },
+    role: 'internal',
+    isVerified: true,
+  }).select('_id npm prodi');
+
+  if (users.length !== uniqueIds.length) {
+    throw new AppError(400, 'Kolaborator harus merupakan mahasiswa internal yang terdaftar');
+  }
+
+  return {
+    ids: users.map((u) => u._id),
+    prodis: users.map((u) => u.prodi ?? prodiFromNpm(u.npm ?? undefined)),
+  };
+}
+
+export async function listPosts(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const query = (req.validated?.query ?? req.query) as ListPostsQuery;
+    const { page, limit, skip } = parsePagination(query);
+
+    const filter: Record<string, unknown> = {};
+    if (query.tags) {
+      const tagList = query.tags
+        .split(',')
+        .map((t) => t.trim().replace(/^#+/, '').toLowerCase())
+        .filter(Boolean);
+      if (tagList.length > 0) {
+        filter.tags = { $in: tagList };
+      }
+    }
+
+    const [items, total] = await Promise.all([
+      Post.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .populate('author', '_id name avatarUrl prodi')
+        .populate('collaborators', '_id name avatarUrl prodi'),
+      Post.countDocuments(filter),
+    ]);
+
+    res.json({
+      success: true,
+      data: {
+        items: items.map((post) => formatPostResponse(post, req.user)),
+        page,
+        limit,
+        total,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getPostById(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { id } = req.params;
+    const post = await Post.findById(id)
+      .populate('author', '_id name avatarUrl prodi')
+      .populate('collaborators', '_id name avatarUrl prodi');
+
+    if (!post) {
+      throw new AppError(404, 'Postingan tidak ditemukan');
+    }
+
+    res.json({
+      success: true,
+      data: formatPostResponse(post, req.user),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createPost(req: Request, res: Response, next: NextFunction): Promise<void> {
+  let uploadedMedia: UploadedMediaResult[] = [];
+  try {
+    if (!req.user) {
+      throw new AppError(401, 'Autentikasi diperlukan');
+    }
+
+    const body = req.body as PostBody;
+    const files = Array.isArray(req.files) ? req.files : [];
+
+    if (files.length === 0 && body.links.length === 0) {
+      throw new AppError(
+        400,
+        'Postingan membutuhkan minimal satu lampiran atau link'
+      );
+    }
+
+    const { ids: collabIds, prodis: collabProdis } = await resolveValidCollaborators(
+      body.collaborators,
+      String(req.user._id)
+    );
+
+    if (files.length > 0) {
+      uploadedMedia = await Promise.all(
+        files.map((file) => uploadBufferToCloudinary(file, 'mdp-expo/posts'))
+      );
+    }
+
+    const authorProdi = req.user.prodi ?? prodiFromNpm(req.user.npm ?? undefined);
+    const prodiTags = derivePostProdiTags({
+      authorProdi,
+      collaboratorProdis: collabProdis,
+      manualProdiTags: body.manualProdiTags,
+    });
+    const mergedTags = Array.from(
+      new Set([
+        ...prodiTags.map((p) => p.toLowerCase()),
+        ...body.freeTags.slice(0, 5),
+      ])
+    );
+
+    const derivedType = derivePostType({
+      media: uploadedMedia,
+      links: body.links,
+    });
+
+    const created = await Post.create({
+      author: req.user._id,
+      type: derivedType,
+      title: body.title,
+      description: body.description,
+      tags: mergedTags,
+      manualProdiTags: body.manualProdiTags,
+      media: uploadedMedia,
+      links: body.links,
+      collaborators: collabIds,
+    });
+
+    const populated = await Post.findById(created._id)
+      .populate('author', '_id name avatarUrl prodi')
+      .populate('collaborators', '_id name avatarUrl prodi');
+
+    if (!populated) {
+      throw new AppError(500, 'Gagal memuat postingan');
+    }
+
+    res.status(201).json({
+      success: true,
+      data: formatPostResponse(populated, req.user),
+    });
+  } catch (err) {
+    if (uploadedMedia.length > 0) {
+      await Promise.all(
+        uploadedMedia.map((m) => deleteCloudinaryAsset(m.publicId, m.resourceType))
+      );
+    }
+    next(err);
+  }
+}
+
+export async function updatePost(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!req.user) {
+      throw new AppError(401, 'Autentikasi diperlukan');
+    }
+
+    const { id } = req.params;
+    const body = req.body as PostBody;
+
+    const post = await Post.findById(id);
+    if (!post) {
+      throw new AppError(404, 'Postingan tidak ditemukan');
+    }
+    if (String(post.author) !== String(req.user._id)) {
+      throw new AppError(403, 'Anda tidak memiliki izin untuk mengedit postingan ini');
+    }
+
+    if (post.media.length === 0 && body.links.length === 0) {
+      throw new AppError(
+        400,
+        'Postingan membutuhkan minimal satu lampiran atau link'
+      );
+    }
+
+    const { ids: collabIds, prodis: collabProdis } = await resolveValidCollaborators(
+      body.collaborators,
+      String(req.user._id)
+    );
+
+    const authorProdi = req.user.prodi ?? prodiFromNpm(req.user.npm ?? undefined);
+    const prodiTags = derivePostProdiTags({
+      authorProdi,
+      collaboratorProdis: collabProdis,
+      manualProdiTags: body.manualProdiTags,
+    });
+    const mergedTags = Array.from(
+      new Set([
+        ...prodiTags.map((p) => p.toLowerCase()),
+        ...body.freeTags.slice(0, 5),
+      ])
+    );
+
+    post.type = derivePostType({
+      media: post.media,
+      links: body.links,
+    });
+    post.title = body.title;
+    post.description = body.description;
+    post.tags = mergedTags;
+    post.manualProdiTags = body.manualProdiTags;
+    post.links = body.links;
+    post.collaborators = collabIds;
+
+    await post.save();
+
+    const populated = await Post.findById(post._id)
+      .populate('author', '_id name avatarUrl prodi')
+      .populate('collaborators', '_id name avatarUrl prodi');
+
+    if (!populated) {
+      throw new AppError(500, 'Gagal memuat postingan');
+    }
+
+    res.json({
+      success: true,
+      data: formatPostResponse(populated, req.user),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deletePost(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!req.user) {
+      throw new AppError(401, 'Autentikasi diperlukan');
+    }
+
+    const { id } = req.params;
+    const post = await Post.findById(id);
+    if (!post) {
+      throw new AppError(404, 'Postingan tidak ditemukan');
+    }
+    if (String(post.author) !== String(req.user._id)) {
+      throw new AppError(403, 'Anda tidak memiliki izin untuk menghapus postingan ini');
+    }
+
+    if (post.media.length > 0) {
+      await Promise.all(
+        post.media.map((m) => deleteCloudinaryAsset(m.publicId, m.resourceType))
+      );
+    }
+
+    await Promise.all([
+      User.updateMany({ savedPosts: post._id }, { $pull: { savedPosts: post._id } }),
+      User.updateMany({ pinnedPost: post._id }, { $set: { pinnedPost: null } }),
+      Post.deleteOne({ _id: post._id }),
+    ]);
+
+    res.json({
+      success: true,
+      message: 'Postingan berhasil dihapus',
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
