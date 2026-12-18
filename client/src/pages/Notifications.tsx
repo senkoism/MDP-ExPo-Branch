@@ -32,7 +32,7 @@ export function Notifications() {
     );
   }
 
-  const userNotifications = notifications.filter((n) => n.recipientId === user._id);
+  const userNotifications = notifications;
   const hasUnread = userNotifications.some((n) => !n.isRead);
 
   const getLabel = (type: 'like' | 'comment' | 'collab_invite') => {
@@ -100,41 +100,41 @@ export function Notifications() {
         </div>
       ) : (
         <div>
-                  {userNotifications.map((item) => {
-                    const actor = getUserById(item.actorId);
-                    const actorName = actor?.name ?? UI_STRINGS.common.guestName;
-                    return (
-                      <button
-                        key={item._id}
-                        type="button"
-                        onClick={() => {
-                          markNotificationRead(item._id);
-                          navigate(`/post/${item.post._id}`);
-                        }}
-                        className={cn(
-                          'flex w-full items-center justify-between gap-3 border-b border-[var(--line)] px-5 py-4 text-left transition-colors duration-150 hover:bg-[var(--soft)] cursor-pointer',
-                          !item.isRead && 'bg-[var(--soft)]'
-                        )}
-                      >
-                        <div className="flex min-w-0 items-center gap-3">
-                          <UserAvatar
-                            name={actorName}
-                            avatarUrl={actor?.avatarUrl}
-                            showStatus={!item.isRead}
-                          />
-                          <div className="min-w-0">
-                            <p className="text-[15px] text-[var(--text)]">
-                              <span className="font-semibold">{actorName}</span>{' '}
-                              {getLabel(item.type)}{' '}
-                              <span className="font-semibold text-[var(--hi)]">
-                                {item.post.title}
-                              </span>
-                            </p>
-                            <p className="mt-0.5 text-[13px] text-[var(--muted)]">
-                              {formatRelativeTime(item.createdAt)}
-                            </p>
-                          </div>
-                        </div>
+          {userNotifications.map((item) => {
+            const actor = getUserById(item.actorId);
+            const actorName = actor?.name ?? UI_STRINGS.common.guestName;
+            return (
+              <button
+                key={item._id}
+                type="button"
+                onClick={() => {
+                  markNotificationRead(item._id);
+                  navigate(`/post/${item.post._id}`);
+                }}
+                className={cn(
+                  'flex w-full items-center justify-between gap-3 border-b border-[var(--line)] px-5 py-4 text-left transition-colors duration-150 hover:bg-[var(--soft)] cursor-pointer',
+                  !item.isRead && 'bg-[var(--soft)]'
+                )}
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <UserAvatar
+                    name={actorName}
+                    avatarUrl={actor?.avatarUrl}
+                    showStatus={!item.isRead}
+                  />
+                  <div className="min-w-0">
+                    <p className="text-[15px] text-[var(--text)]">
+                      <span className="font-semibold">{actorName}</span>{' '}
+                      {getLabel(item.type)}{' '}
+                      <span className="font-semibold text-[var(--hi)]">
+                        {item.post.title}
+                      </span>
+                    </p>
+                    <p className="mt-0.5 text-[13px] text-[var(--muted)]">
+                      {formatRelativeTime(item.createdAt)}
+                    </p>
+                  </div>
+                </div>
 
                 {!item.isRead && (
                   <span
@@ -143,10 +143,10 @@ export function Notifications() {
                   />
                 )}
               </button>
-              );
+            );
           })}
-            </div>
-          )}
-        </section>
-      );
+        </div>
+      )}
+    </section>
+  );
 }

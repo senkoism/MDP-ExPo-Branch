@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { LIMITS } from './constants';
-import { mockStudents } from './mockData';
 
 const githubRepoRegex = /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/?$/;
 const tagRegex = /^[a-z0-9_]{1,24}$/;
@@ -116,16 +115,15 @@ export const registerSchema = z
   .superRefine((data, ctx) => {
     if (isInternalEmail(data.email)) {
       const npm = data.npm?.trim() ?? '';
-      const existsInRoster = mockStudents.some((s) => s.npm === npm);
-      if (!/^\d{10}$/.test(npm) || !existsInRoster) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['npm'],
-          message: 'NPM harus 10 digit dan terdaftar di data mahasiswa MDP',
-        });
+        if (!/^\d{10}$/.test(npm)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['npm'],
+            message: 'NPM harus 10 digit angka',
+          });
+        }
       }
-    }
-  });
+    });
 
 export const verifyOtpSchema = z.object({
   otp: z.string().trim().regex(/^\d{6}$/, 'Kode OTP harus 6 digit angka'),

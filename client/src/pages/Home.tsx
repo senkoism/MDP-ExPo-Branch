@@ -26,6 +26,9 @@ export function Home() {
     viewRole,
     getUserById,
     posts,
+    postsLoading,
+    postsError,
+    reloadPosts,
     openCreateComposer,
     openEditComposer,
     toggleLike,
@@ -43,8 +46,6 @@ export function Home() {
   const [loginPromptOpen, setLoginPromptOpen] = useState(false);
   const [promptAction, setPromptAction] = useState<LoginPromptAction>('detail');
   const [promptAuthor, setPromptAuthor] = useState<string | undefined>(undefined);
-  const [isLoading] = useState(false);
-  const [hasError, setHasError] = useState(false);
 
   const filteredPosts = useMemo(() => {
     const sorted = [...posts].sort(
@@ -149,17 +150,17 @@ export function Home() {
           </div>
 
           {/* Feed states */}
-          {hasError ? (
+          {postsError ? (
             <div className="p-5">
               <EmptyState
                 icon={<AlertCircle />}
                 title={UI_STRINGS.home.errorTitle}
                 description={UI_STRINGS.home.errorDescription}
                 actionLabel={UI_STRINGS.home.retry}
-                onAction={() => setHasError(false)}
+                onAction={() => void reloadPosts()}
               />
             </div>
-          ) : isLoading ? (
+          ) : postsLoading ? (
             <div aria-busy="true">
               {['s1', 's2', 's3', 's4', 's5'].map((id) => (
                 <PostItemSkeleton key={id} />
@@ -237,14 +238,14 @@ export function Home() {
         <div className="shell-right-rail">
           <RightRail />
         </div>
-      </div>
+      </div >
 
-      <LoginPrompt
-        open={loginPromptOpen}
-        action={promptAction}
-        authorName={promptAuthor}
-        onClose={() => setLoginPromptOpen(false)}
-      />
-    </div>
+    <LoginPrompt
+      open={loginPromptOpen}
+      action={promptAction}
+      authorName={promptAuthor}
+      onClose={() => setLoginPromptOpen(false)}
+    />
+    </div >
   );
 }

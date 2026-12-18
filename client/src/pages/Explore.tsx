@@ -1,6 +1,8 @@
 import { AlertCircle, Search } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { mapApiPost } from '../api/mappers';
+import { searchPostsApi } from '../api/posts';
 import { EmptyState } from '../components/EmptyState';
 import { LoginPrompt } from '../components/LoginPrompt';
 import { MasonryGrid } from '../components/MasonryGrid';
@@ -13,7 +15,8 @@ import { Tabs, type TabOption } from '../components/ui/tabs';
 import { useAuth } from '../context/AuthContext';
 import { useDebounce } from '../hooks/useDebounce';
 import { LIMITS, POST_TYPES, PRODI_TAGS, UI_STRINGS } from '../lib/constants';
-import type { PostType } from '../types/post';
+import type { Post, PostType } from '../types/post';
+import type { User } from '../types/user';
 
 type TypeFilter = 'all' | PostType;
 
@@ -23,7 +26,7 @@ const TYPE_TABS: readonly TabOption<TypeFilter>[] = [
 ];
 
 export function Explore() {
-  const { viewRole, posts, getUserById } = useAuth();
+  const { viewRole, getUserById, upsertPeople } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const initialQ = searchParams.get('q') ?? '';
@@ -37,8 +40,10 @@ export function Explore() {
   const debouncedQuery = useDebounce(queryInput, 300);
   const [selectedType, setSelectedType] = useState<TypeFilter>(initialType);
   const [selectedTags, setSelectedTags] = useState<string[]>(initialTags);
-  const [visibleCount, setVisibleCount] = useState<number>(LIMITS.pageSize);
-  const [isLoading] = useState(false);
+  const [page, setPage] = useState(1);
+  const [items, setItems] = useState<Post[]>([]);
+  const [total, setTotal] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [loginPrompt, setLoginPrompt] = useState<{ authorName?: string } | null>(null);
 
@@ -51,6 +56,42 @@ export function Explore() {
     setSearchParams(next, { replace: true });
   }, [debouncedQuery, selectedType, selectedTags, setSearchParams]);
 
+  const fetchExplore = useCallback(
+    async (targetPage: number, append: boolean) => {
+      setIsLoading(true);
+      setHasError(false);
+      try {
+        const res = await searchPostsApi({
+          page: targetPage,
+          limit: LIMITS.pageSize,
+          q: debouncedQuery.trim() || undefined,
+          type: selectedType === 'all' ? undefined : selectedType,
+          tags: selectedTags.length > 0 ? selectedTags.join(',') : undefined,
+        });
+        const mapped: Post[] = [];
+        const people: User[] = [];
+        for (const raw of res.items) {
+          const { post, people: pList } = mapApiPost(raw);
+          mapped.push(post);
+          people.push(...pList);
+        }
+        upsertPeople(people);
+        setItems((prev) => (append ? [...prev, ...mapped] : mapped));
+        setTotal(res.total);
+      } catch {
+        setHasError(true);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [debouncedQuery, selectedType, selectedTags, upsertPeople]
+  );
+
+  useEffect(() => {
+    setPage(1);
+    void fetchExplore(1, false);
+  }, [fetchExplore]);
+
   const toggleTag = (prodi: string) => {
     const key = prodi.toLowerCase();
     setSelectedTags((prev) =>
@@ -61,31 +102,7 @@ export function Explore() {
   const hasActiveFilter =
     Boolean(debouncedQuery.trim()) || selectedType !== 'all' || selectedTags.length > 0;
 
-  const filteredPosts = useMemo(() => {
-    const q = debouncedQuery.trim().toLowerCase().replace(/^#/, '');
-    const sorted = [...posts].sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
-
-    return sorted.filter((post) => {
-      if (selectedType !== 'all' && post.type !== selectedType) return false;
-      if (selectedTags.length > 0) {
-        const matchesAny = selectedTags.some(
-          (tag) =>
-            post.tags.some((t) => t.toLowerCase() === tag) ||
-            getUserById(post.authorId)?.prodi?.toLowerCase() === tag
-        );
-        if (!matchesAny) return false;
-      }
-      if (!q) return true;
-      const inTitle = post.title.toLowerCase().includes(q);
-      const inTags = post.tags.some((t) => t.toLowerCase().includes(q));
-      return inTitle || inTags;
-    });
-  }, [posts, debouncedQuery, selectedType, selectedTags, getUserById]);
-
-  const visiblePosts = filteredPosts.slice(0, visibleCount);
-  const hasMore = visibleCount < filteredPosts.length;
+    const hasMore = items.length < total;
 
   return (
     <div className="mx-auto flex max-w-[1040px] flex-col gap-4 py-4">
@@ -123,7 +140,7 @@ export function Explore() {
       {/* Result count (only when query or filter is active) */}
       {hasActiveFilter && (
         <p className="text-[14px] font-medium text-[var(--muted)]">
-          {UI_STRINGS.explore.resultCount(filteredPosts.length)}
+          {UI_STRINGS.explore.resultCount(total)}
         </p>
       )}
 
@@ -134,50 +151,55 @@ export function Explore() {
           title={UI_STRINGS.explore.errorTitle}
           description={UI_STRINGS.explore.errorDescription}
           actionLabel={UI_STRINGS.explore.retry}
-          onAction={() => setHasError(false)}
+          onAction={() => void fetchExplore(1, false)}
         />
-      ) : isLoading ? (
-        <div className="grid grid-cols-2 gap-2 min-[560px]:grid-cols-3 min-[900px]:grid-cols-4">
-          {['e1', 'e2', 'e3', 'e4', 'e5', 'e6'].map((id) => (
-            <Skeleton key={id} className="aspect-square w-full" />
-          ))}
-        </div>
-      ) : visiblePosts.length === 0 ? (
-        <EmptyState
-          icon={<Search />}
-          title={UI_STRINGS.explore.emptyTitle}
-          description={UI_STRINGS.explore.emptyDescription}
-        />
+      ): isLoading && items.length === 0 ? (
+      <div className="grid grid-cols-2 gap-2 min-[560px]:grid-cols-3 min-[900px]:grid-cols-4">
+        {['e1', 'e2', 'e3', 'e4', 'e5', 'e6'].map((id) => (
+          <Skeleton key={id} className="aspect-square w-full" />
+        ))}
+      </div>
+      ) : items.length === 0 ? (
+      <EmptyState
+        icon={<Search />}
+        title={UI_STRINGS.explore.emptyTitle}
+        description={UI_STRINGS.explore.emptyDescription}
+      />
       ) : (
-        <>
-          <MasonryGrid
-            items={visiblePosts}
-            getKey={(p) => p._id}
-            getAspect={getPostTileAspect}
-            renderItem={(post) => (
-              <PostTile
-                post={post}
-                onGuestClick={
-                  viewRole === 'guest'
-                    ? (clicked) =>
-                      setLoginPrompt({ authorName: getUserById(clicked.authorId)?.name })
+      <>
+        <MasonryGrid
+          items={items}
+          getKey={(p) => p._id}
+          getAspect={getPostTileAspect}
+          renderItem={(post) => (
+            <PostTile
+              post={post}
+              onGuestClick={
+                viewRole === 'guest'
+                  ? (clicked) =>
+                        setLoginPrompt({ authorName: getUserById(clicked.authorId)?.name })
                     : undefined
                 }
               />
             )}
           />
 
-          {hasMore && (
-            <div className="flex justify-center pt-2">
-              <Button
-                variant="outline"
-                onClick={() => setVisibleCount((prev) => prev + LIMITS.pageSize)}
-              >
-                {UI_STRINGS.explore.loadMore}
-              </Button>
-            </div>
-          )}
-        </>
+        {hasMore && (
+          <div className="flex justify-center pt-2">
+            <Button
+              variant="outline"
+              disabled={isLoading}
+              onClick={() => {
+                const nextPage = page + 1;
+                setPage(nextPage);
+                void fetchExplore(nextPage, true);
+              }}
+            >
+              {UI_STRINGS.explore.loadMore}
+            </Button>
+          </div>
+        )}
+      </>
       )}
 
       <LoginPrompt
@@ -189,4 +211,3 @@ export function Explore() {
     </div>
   );
 }
-

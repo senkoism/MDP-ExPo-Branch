@@ -24,7 +24,6 @@ export function Sidebar() {
     viewRole,
     unreadCount,
     openCreateComposer,
-    setDevViewRole,
   } = useAuth();
   const { expanded, toggle } = useSidebar();
   const navigate = useNavigate();
@@ -106,116 +105,91 @@ export function Sidebar() {
       )}
 
       {/* Navigation items */}
-        <nav aria-label={UI_STRINGS.nav.mainNavAria} className="flex flex-col gap-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                aria-label={item.label}
-                title={item.label}
-                className={({ isActive }) =>
-                  cn(
-                    'relative flex h-[48px] items-center rounded-[12px] font-semibold text-[15px] transition-colors duration-150',
-                    expanded ? 'w-full gap-3 px-3.5' : 'w-[48px] justify-center',
-                    isActive
-                      ? 'bg-[var(--hi)] text-[var(--on-hi)]'
-                      : 'text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--text)]'
-                  )
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                    {expanded && (
-                      <span
-                        aria-current={isActive ? 'page' : undefined}
-                        className="truncate"
-                      >
-                        {item.label}
-                      </span>
-                    )}
-                    {typeof item.badge === 'number' && (
-                      <span
-                        className={cn(
-                          'flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--alt)] px-1 text-[11px] font-semibold leading-none text-[var(--on-alt)]',
-                          expanded ? 'ml-auto' : 'absolute right-1.5 top-1.5'
-                        )}
-                      >
-                        {item.badge}
-                      </span>
-                    )}
-                  </>
-                )}
-              </NavLink>
-            );
-          })}
-        </nav>
-
-        {/* Footer */}
-        <div className="mt-auto flex flex-col gap-1.5 pt-3">
-          {/* Temporary dev role switch (removed in Phase 2) */}
-          {expanded && (
-            <div
-              role="group"
-              aria-label={UI_STRINGS.nav.devRoleAria}
-              className="mb-1 flex items-center justify-between gap-1 rounded-[12px] border border-[var(--line)] bg-[var(--bg)] p-1 text-[11px]"
+      <nav aria-label={UI_STRINGS.nav.mainNavAria} className="flex flex-col gap-1">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              aria-label={item.label}
+              title={item.label}
+              className={({ isActive }) =>
+                cn(
+                  'relative flex h-[48px] items-center rounded-[12px] font-semibold text-[15px] transition-colors duration-150',
+                  expanded ? 'w-full gap-3 px-3.5' : 'w-[48px] justify-center',
+                  isActive
+                    ? 'bg-[var(--hi)] text-[var(--on-hi)]'
+                    : 'text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--text)]'
+                )
+              }
             >
-              {(['internal', 'external', 'guest'] as const).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setDevViewRole(r)}
-                  className={cn(
-                    'flex-1 rounded-[8px] py-1 font-semibold cursor-pointer',
-                    viewRole === r
-                      ? 'bg-[var(--hi)] text-[var(--on-hi)]'
-                      : 'text-[var(--muted)] hover:text-[var(--text)]'
+              {({ isActive }) => (
+                <>
+                  <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  {expanded && (
+                    <span
+                      aria-current={isActive ? 'page' : undefined}
+                      className="truncate"
+                    >
+                      {item.label}
+                    </span>
                   )}
-                >
-                  {UI_STRINGS.nav.devRoles[r]}
-                </button>
-              ))}
-            </div>
-          )}
+                  {typeof item.badge === 'number' && (
+                    <span
+                      className={cn(
+                        'flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--alt)] px-1 text-[11px] font-semibold leading-none text-[var(--on-alt)]',
+                        expanded ? 'ml-auto' : 'absolute right-1.5 top-1.5'
+                      )}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </>
+              )}
+            </NavLink>
+          );
+        })}
+      </nav>
 
-          {viewRole === 'guest' && (
-            <>
-              <button
-                type="button"
-                onClick={() => navigate('/login')}
-                aria-label={UI_STRINGS.nav.login}
-                title={UI_STRINGS.nav.login}
-                className={cn(
-                  'flex h-[48px] items-center rounded-[12px] border-2 border-[var(--text)] font-semibold text-[15px] text-[var(--text)] hover:bg-[var(--soft)] cursor-pointer',
-                  expanded ? 'w-full gap-3 px-3.5' : 'w-[48px] justify-center'
-                )}
-              >
-                <LogIn className="h-5 w-5 shrink-0" />
-                {expanded && <span>{UI_STRINGS.nav.login}</span>}
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('/register')}
-                aria-label={UI_STRINGS.nav.register}
-                title={UI_STRINGS.nav.register}
-                className={cn(
-                  'flex h-[48px] items-center rounded-[12px] bg-[var(--hi)] font-semibold text-[15px] text-[var(--on-hi)] hover:opacity-95 cursor-pointer',
-                  expanded ? 'w-full gap-3 px-3.5' : 'w-[48px] justify-center'
-                )}
-              >
-                <UserPlus className="h-5 w-5 shrink-0" />
-                {expanded && <span>{UI_STRINGS.nav.register}</span>}
-              </button>
-            </>
-          )}
+      {/* Footer */}
+      <div className="mt-auto flex flex-col gap-1.5 pt-3">
+        {viewRole === 'guest' && (
+          <>
+            <button
+              type="button"
+              onClick={() => navigate('/login')}
+              aria-label={UI_STRINGS.nav.login}
+              title={UI_STRINGS.nav.login}
+              className={cn(
+                'flex h-[48px] items-center rounded-[12px] border-2 border-[var(--text)] font-semibold text-[15px] text-[var(--text)] hover:bg-[var(--soft)] cursor-pointer',
+                expanded ? 'w-full gap-3 px-3.5' : 'w-[48px] justify-center'
+              )}
+            >
+              <LogIn className="h-5 w-5 shrink-0" />
+              {expanded && <span>{UI_STRINGS.nav.login}</span>}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/register')}
+              aria-label={UI_STRINGS.nav.register}
+              title={UI_STRINGS.nav.register}
+              className={cn(
+                'flex h-[48px] items-center rounded-[12px] bg-[var(--hi)] font-semibold text-[15px] text-[var(--on-hi)] hover:opacity-95 cursor-pointer',
+                expanded ? 'w-full gap-3 px-3.5' : 'w-[48px] justify-center'
+              )}
+            >
+              <UserPlus className="h-5 w-5 shrink-0" />
+              {expanded && <span>{UI_STRINGS.nav.register}</span>}
+            </button>
+          </>
+        )}
 
-          <div className={cn('flex items-center', expanded ? 'px-1' : 'justify-center')}>
-            <ThemeToggle showLabel={expanded} />
-          </div>
+        <div className={cn('flex items-center', expanded ? 'px-1' : 'justify-center')}>
+          <ThemeToggle showLabel={expanded} />
         </div>
+      </div>
     </aside>
   );
 }

@@ -1,16 +1,40 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
 import {
-  MOCK_COMMENTS,
-  MOCK_NOTIFICATIONS,
-  MOCK_POSTS,
-  MOCK_USERS,
-} from '../lib/mockData';
-import { derivePostType } from '../lib/postType';
-import { derivePostProdiTags, prodiFromNpm } from '../lib/prodi';
-import { isInternalEmail } from '../lib/validators';
-import type { Comment } from '../types/comment';
+createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  loginApi,
+  meApi,
+  registerApi,
+  resendOtpApi,
+  verifyOtpApi,
+  type RegisterPayload,
+} from '../api/auth';
+import { getStoredToken, setStoredToken } from '../api/client';
+import { mapApiNotification, mapApiPost } from '../api/mappers';
+import {
+  listNotificationsApi,
+  markAllNotificationsReadApi,
+  markNotificationReadApi,
+} from '../api/notifications';
+import {
+  createPostApi,
+  deletePostApi,
+  listPostsApi,
+  pinPostApi,
+  sharePostApi,
+  toggleLikeApi,
+  toggleSaveApi,
+  unpinPostApi,
+  updatePostApi,
+} from '../api/posts';
+import { updateMyProfileApi } from '../api/users';
 import type { Notification } from '../types/notification';
-import type { Post, PostMedia, ProdiTag, ViewRole } from '../types/post';
+import type { Post, ProdiTag, ViewRole } from '../types/post';
 import type { User } from '../types/user';
 
 export interface ComposerPostInput {
@@ -20,61 +44,167 @@ export interface ComposerPostInput {
   manualProdiTags: ProdiTag[];
   links: string[];
   collaboratorIds: string[];
-  media: PostMedia[];
+  files?: File[];
 }
 
 interface AuthContextValue {
   user: User | null;
+  authLoading: boolean;
   viewRole: ViewRole;
   users: User[];
   getUserById: (id: string) => User | undefined;
+  upsertPeople: (people: User[]) => void;
   posts: Post[];
-  comments: Comment[];
+  postsLoading: boolean;
+  postsError: boolean;
+  reloadPosts: () => Promise<void>;
   notifications: Notification[];
   unreadCount: number;
+  reloadNotifications: () => Promise<void>;
   composerOpen: boolean;
   editingPost: Post | null;
   openCreateComposer: () => void;
   openEditComposer: (post: Post) => void;
   closeComposer: () => void;
-  setDevViewRole: (role: ViewRole) => void;
-  loginWithEmail: (email: string) => void;
-  registerUser: (name: string, email: string, npm?: string) => void;
+  loginWithEmail: (email: string, password: string) => Promise<void>;
+  registerAccount: (payload: RegisterPayload) => Promise<{ email: string }>;
+  verifyOtpAccount: (email: string, otp: string) => Promise<void>;
+  resendOtpAccount: (email: string) => Promise<void>;
   logout: () => void;
-  toggleLike: (postId: string) => void;
-  toggleSave: (postId: string) => void;
-  incrementShare: (postId: string) => void;
-  addComment: (postId: string, text: string) => void;
-  deleteComment: (commentId: string) => void;
-  createPost: (input: ComposerPostInput) => Post;
-  updatePost: (postId: string, input: ComposerPostInput) => void;
-  deletePost: (postId: string) => void;
-  pinPost: (postId: string) => void;
-  unpinPost: () => void;
-  updateProfile: (data: { name: string; bio: string; avatarUrl?: string }) => void;
-  markNotificationRead: (id: string) => void;
-  markAllNotificationsRead: () => void;
+  toggleLike: (postId: string) => Promise<void>;
+  toggleSave: (postId: string) => Promise<void>;
+  incrementShare: (postId: string) => Promise<void>;
+  createPost: (input: ComposerPostInput) => Promise<Post>;
+  updatePost: (postId: string, input: ComposerPostInput) => Promise<Post>;
+  deletePost: (postId: string) => Promise<void>;
+  pinPost: (postId: string) => Promise<void>;
+  unpinPost: (postId?: string) => Promise<void>;
+  updateProfile: (data: { name: string; bio: string; avatarFile?: File }) => Promise<void>;
+  markNotificationRead: (id: string) => Promise<void>;
+  markAllNotificationsRead: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [users, setUsers] = useState<User[]>(MOCK_USERS);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(MOCK_USERS[0]._id);
-  const [posts, setPosts] = useState<Post[]>(MOCK_POSTS);
-  const [comments, setComments] = useState<Comment[]>(MOCK_COMMENTS);
-  const [notifications, setNotifications] = useState<Notification[]>(MOCK_NOTIFICATIONS);
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(Boolean(getStoredToken()));
+  const [usersMap, setUsersMap] = useState<Record<string, User>>({});
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [postsLoading, setPostsLoading] = useState(true);
+  const [postsError, setPostsError] = useState(false);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [composerOpen, setComposerOpen] = useState(false);
   const [editingPost, setEditingPost] = useState<Post | null>(null);
 
-  const getUserById = (id: string) => users.find((u) => u._id === id);
+  const upsertPeople = useCallback((people: User[]) => {
+    if (people.length === 0) return;
+    setUsersMap((prev) => {
+      const next = { ...prev };
+      for (const person of people) {
+        if (!person._id) continue;
+        const existing = next[person._id];
+        next[person._id] = existing
+          ? {
+            ...existing,
+            name: person.name,
+            avatarUrl: person.avatarUrl,
+            prodi: person.prodi ?? existing.prodi,
+          }
+          : person;
+      }
+      return next;
+    });
+  }, []);
 
-  const user = currentUserId ? getUserById(currentUserId) ?? null : null;
+  const getUserById = useCallback(
+    (id: string) => {
+      if (user && user._id === id) return user;
+      return usersMap[id];
+    },
+    [user, usersMap]
+  );
+
+  const reloadPosts = useCallback(async () => {
+    setPostsLoading(true);
+    setPostsError(false);
+    try {
+      const data = await listPostsApi({ page: 1, limit: 50 });
+      const mapped: Post[] = [];
+      const collectedPeople: User[] = [];
+      for (const raw of data.items) {
+        const { post, people } = mapApiPost(raw);
+        mapped.push(post);
+        collectedPeople.push(...people);
+      }
+      upsertPeople(collectedPeople);
+      setPosts(mapped);
+    } catch {
+      setPostsError(true);
+    } finally {
+      setPostsLoading(false);
+    }
+  }, [upsertPeople]);
+
+  const reloadNotifications = useCallback(async () => {
+    if (!getStoredToken()) {
+      setNotifications([]);
+      setUnreadCount(0);
+      return;
+    }
+    try {
+      const data = await listNotificationsApi({ page: 1, limit: 50 });
+      const currentId = user?._id ?? '';
+      const mapped: Notification[] = [];
+      const people: User[] = [];
+      for (const raw of data.items) {
+        const { notification, person } = mapApiNotification(raw, currentId);
+        mapped.push(notification);
+        if (person) people.push(person);
+      }
+      upsertPeople(people);
+      setNotifications(mapped);
+      setUnreadCount(data.unreadCount);
+    } catch {
+      // Keep previous notifications on transient error
+    }
+  }, [upsertPeople, user?._id]);
+
+  useEffect(() => {
+    let active = true;
+    const init = async () => {
+      if (getStoredToken()) {
+        try {
+          const current = await meApi();
+          if (active) {
+            setUser(current);
+            upsertPeople([current]);
+          }
+        } catch {
+          setStoredToken(null);
+          if (active) setUser(null);
+        }
+      }
+      if (active) setAuthLoading(false);
+      await reloadPosts();
+    };
+    void init();
+    return () => {
+      active = false;
+    };
+  }, [reloadPosts, upsertPeople]);
+
+  useEffect(() => {
+    if (user) {
+      void reloadNotifications();
+    } else {
+      setNotifications([]);
+      setUnreadCount(0);
+    }
+  }, [user, reloadNotifications]);
+
   const viewRole: ViewRole = user ? user.role : 'guest';
-
-  const unreadCount = user
-    ? notifications.filter((n) => n.recipientId === user._id && !n.isRead).length
-    : 0;
 
   const openCreateComposer = () => {
     setEditingPost(null);
@@ -91,326 +221,206 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setEditingPost(null);
   };
 
-  // Temporary dev switch for UI preview (removed in Phase 2)
-  const setDevViewRole = (role: ViewRole) => {
-    if (role === 'guest') {
-      setCurrentUserId(null);
-      return;
-    }
-    const found = users.find((u) => u.role === role);
-    if (found) setCurrentUserId(found._id);
-  };
-
-  const loginWithEmail = (email: string) => {
-    const found = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
-    if (found) {
-      setCurrentUserId(found._id);
-      return;
-    }
-    const isInternal = isInternalEmail(email);
-    const defaultNpm = isInternal ? '2428240003' : undefined;
-    const newUser: User = {
-      _id: `u${Date.now()}`,
-      name: email.split('@')[0] || 'Pengguna',
-      email,
-      role: isInternal ? 'internal' : 'external',
-      npm: defaultNpm,
-      prodi: prodiFromNpm(defaultNpm),
-      isVerified: true,
-      savedPosts: [],
-      pinnedPost: null,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+    const loginWithEmail = async (email: string, password: string) => {
+      const data = await loginApi({ email, password });
+      setStoredToken(data.token);
+      setUser(data.user);
+      upsertPeople([data.user]);
+      await reloadPosts();
     };
-    setUsers((prev) => [...prev, newUser]);
-    setCurrentUserId(newUser._id);
-  };
 
-  const registerUser = (name: string, email: string, npm?: string) => {
-    const isInternal = isInternalEmail(email);
-    const cleanNpm = isInternal ? npm?.trim() : undefined;
-    const newUser: User = {
-      _id: `u${Date.now()}`,
-      name,
-      email,
-      role: isInternal ? 'internal' : 'external',
-      npm: cleanNpm,
-      prodi: prodiFromNpm(cleanNpm),
-      isVerified: true,
-      savedPosts: [],
-      pinnedPost: null,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    setUsers((prev) => [...prev, newUser]);
-    setCurrentUserId(newUser._id);
-  };
+      const registerAccount = async (payload: RegisterPayload) => {
+        return registerApi(payload);
+      };
 
-  const logout = () => setCurrentUserId(null);
-
-  const toggleLike = (postId: string) => {
-    if (!user) return;
-    setPosts((prev) =>
-      prev.map((post) => {
-        if (post._id !== postId) return post;
-        const nextLiked = !post.likedByMe;
-        return {
-          ...post,
-          likedByMe: nextLiked,
-          likeCount: Math.max(0, post.likeCount + (nextLiked ? 1 : -1)),
+        const verifyOtpAccount = async (email: string, otp: string) => {
+          const data = await verifyOtpApi({ email, otp });
+          setStoredToken(data.token);
+          setUser(data.user);
+          upsertPeople([data.user]);
+          await reloadPosts();
         };
-      })
-    );
-  };
 
-  const toggleSave = (postId: string) => {
-    if (!user) return;
-    const alreadySaved = user.savedPosts.includes(postId);
-    const nextSavedPosts = alreadySaved
-      ? user.savedPosts.filter((id) => id !== postId)
-      : [...user.savedPosts, postId];
+          const resendOtpAccount = async (email: string) => {
+            await resendOtpApi(email);
+          };
 
-    setUsers((prev) =>
-      prev.map((u) => (u._id === user._id ? { ...u, savedPosts: nextSavedPosts } : u))
-    );
-    setPosts((prev) =>
-      prev.map((p) => (p._id === postId ? { ...p, savedByMe: !alreadySaved } : p))
-    );
-  };
+            const logout = () => {
+              setStoredToken(null);
+              setUser(null);
+              setNotifications([]);
+              setUnreadCount(0);
+              void reloadPosts();
+            };
 
-  const incrementShare = (postId: string) => {
-    setPosts((prev) =>
-      prev.map((post) =>
-        post._id === postId ? { ...post, shareCount: post.shareCount + 1 } : post
-      )
-    );
-  };
+              const toggleLike = async (postId: string) => {
+                const res = await toggleLikeApi(postId);
+                setPosts((prev) =>
+                  prev.map((post) =>
+        post._id === postId
+                      ? { ...post, likedByMe: res.likedByMe, likeCount: res.likeCount }
+                      : post
+                  )
+                );
+              };
 
-  const addComment = (postId: string, text: string) => {
-    if (!user) return;
-    const now = new Date().toISOString();
-    const newComment: Comment = {
-      _id: `c${Date.now()}`,
-      post: postId,
-      authorId: user._id,
-      text,
-      createdAt: now,
-      updatedAt: now,
-    };
-    setComments((prev) => [...prev, newComment]);
-    setPosts((prev) =>
-      prev.map((p) =>
-        p._id === postId ? { ...p, commentCount: p.commentCount + 1 } : p
-      )
-    );
-  };
+                const toggleSave = async (postId: string) => {
+                  const res = await toggleSaveApi(postId);
+                  setPosts((prev) =>
+      prev.map((post) => (post._id === postId ? { ...post, savedByMe: res.savedByMe } : post))
+                  );
+                  setUser((prev) => {
+                    if (!prev) return prev;
+                    const nextSaved = res.savedByMe
+                      ? Array.from(new Set([...prev.savedPosts, postId]))
+                      : prev.savedPosts.filter((id) => id !== postId);
+                    return { ...prev, savedPosts: nextSaved };
+                  });
+                };
 
-  const deleteComment = (commentId: string) => {
-    const target = comments.find((c) => c._id === commentId);
-    setComments((prev) => prev.filter((c) => c._id !== commentId));
-    if (target) {
-      setPosts((prev) =>
-        prev.map((p) =>
-          p._id === target.post
-            ? { ...p, commentCount: Math.max(0, p.commentCount - 1) }
-            : p
-        )
-      );
-    }
-  };
+                  const incrementShare = async (postId: string) => {
+                    const res = await sharePostApi(postId);
+                    setPosts((prev) =>
+                      prev.map((post) => (post._id === postId ? { ...post, shareCount: res.shareCount } : post))
+                    );
+                  };
 
-  const createPost = (input: ComposerPostInput): Post => {
-    if (!user) {
-      throw new Error('User must be logged in');
-    }
-    const now = new Date().toISOString();
-    const validCollabs = users.filter(
-      (u) => input.collaboratorIds.includes(u._id) && u.role === 'internal' && u._id !== user._id
-    );
-    const validCollabIds = validCollabs.map((u) => u._id);
+                      const createPost = async (input: ComposerPostInput): Promise<Post> => {
+                        const raw = await createPostApi({
+                          title: input.title,
+                          description: input.description,
+                          freeTags: input.freeTags,
+                          manualProdiTags: input.manualProdiTags,
+                          links: input.links,
+                          collaborators: input.collaboratorIds,
+                          files: input.files,
+                        });
+                        const { post, people } = mapApiPost(raw);
+                        upsertPeople(people);
+                        setPosts((prev) => [post, ...prev]);
+                        return post;
+                      };
 
-    const prodiTags = derivePostProdiTags({
-      authorProdi: prodiFromNpm(user.npm),
-      collaboratorProdis: validCollabs.map((c) => prodiFromNpm(c.npm)),
-      manualProdiTags: input.manualProdiTags,
+                        const updatePost = async (postId: string, input: ComposerPostInput): Promise<Post> => {
+                          const raw = await updatePostApi(postId, {
+                            title: input.title,
+                            description: input.description,
+                            freeTags: input.freeTags,
+                            manualProdiTags: input.manualProdiTags,
+                            links: input.links,
+                          collaborators: input.collaboratorIds,
     });
-    const mergedTags = [
-      ...prodiTags.map((p: ProdiTag) => p.toLowerCase()),
-      ...input.freeTags.slice(0, 5),
-    ];
+                    const { post, people } = mapApiPost(raw);
+                    upsertPeople(people);
+                    setPosts((prev) => prev.map((p) => (p._id === postId ? post : p)));
+                    return post;
+                  };
 
-    const newPost: Post = {
-      _id: `p${Date.now()}`,
-      authorId: user._id,
-      type: derivePostType({
-        media: input.media,
-        links: input.links,
-      }),
-      title: input.title,
-      description: input.description,
-      tags: mergedTags,
-      manualProdiTags: input.manualProdiTags,
-      media: input.media,
-      links: input.links,
-      collaboratorIds: validCollabIds,
-      likeCount: 0,
-      commentCount: 0,
-      shareCount: 0,
-      likedByMe: false,
-      savedByMe: false,
-      createdAt: now,
-      updatedAt: now,
-    };
-    setPosts((prev) => [newPost, ...prev]);
-    return newPost;
-  };
+                    const deletePost = async (postId: string) => {
+                      await deletePostApi(postId);
+                      setPosts((prev) => prev.filter((p) => p._id !== postId));
+                      setNotifications((prev) => prev.filter((n) => n.post._id !== postId));
+    setUser((prev) =>
+                          prev
+                            ? {
+                              ...prev,
+                              savedPosts: prev.savedPosts.filter((id) => id !== postId),
+                              pinnedPost: prev.pinnedPost === postId ? null : prev.pinnedPost,
+                            }
+                            : prev
+                        );
+                    };
 
-  const updatePost = (postId: string, input: ComposerPostInput) => {
-    const validCollabs = users.filter(
-      (u) => input.collaboratorIds.includes(u._id) && u.role === 'internal'
-    );
-    const validCollabIds = validCollabs.map((u) => u._id);
+                      const pinPost = async (postId: string) => {
+                        await pinPostApi(postId);
+                        setUser((prev) => (prev ? { ...prev, pinnedPost: postId } : prev));
+                      };
 
-    setPosts((prev) =>
-      prev.map((p) => {
-        if (p._id !== postId) return p;
-        const postAuthor = getUserById(p.authorId);
-        const prodiTags = derivePostProdiTags({
-          authorProdi: prodiFromNpm(postAuthor?.npm),
-          collaboratorProdis: validCollabs.map((c) => prodiFromNpm(c.npm)),
-          manualProdiTags: input.manualProdiTags,
-        });
-        return {
-          ...p,
-          type: derivePostType({
-            media: p.media,
-            links: input.links,
-          }),
-          title: input.title,
-          description: input.description,
-          tags: [...prodiTags.map((pt: ProdiTag) => pt.toLowerCase()), ...input.freeTags.slice(0, 5)],
-          manualProdiTags: input.manualProdiTags,
-          links: input.links,
-          collaboratorIds: validCollabIds,
-          updatedAt: new Date().toISOString(),
-        };
-      })
-    );
-  };
+                        const unpinPost = async (postId?: string) => {
+                          const targetId = postId ?? user?.pinnedPost;
+                          if (!targetId) return;
+                          await unpinPostApi(targetId);
+                          setUser((prev) => (prev ? { ...prev, pinnedPost: null } : prev));
+                        };
 
-  const deletePost = (postId: string) => {
-    setPosts((prev) => prev.filter((p) => p._id !== postId));
-    setComments((prev) => prev.filter((c) => c.post !== postId));
-    setNotifications((prev) => prev.filter((n) => n.post._id !== postId));
-    setUsers((prev) =>
-      prev.map((u) => ({
-        ...u,
-        savedPosts: u.savedPosts.filter((id) => id !== postId),
-        pinnedPost: u.pinnedPost === postId ? null : u.pinnedPost,
-      }))
-    );
-  };
+                          const updateProfile = async (data: { name: string; bio: string; avatarFile?: File }) => {
+                            const updated = await updateMyProfileApi(data);
+                            setUser(updated);
+                            upsertPeople([updated]);
+                          };
 
-  const pinPost = (postId: string) => {
-    if (!user || user.role !== 'internal') return;
-    setUsers((prev) =>
-      prev.map((u) => (u._id === user._id ? { ...u, pinnedPost: postId } : u))
-    );
-  };
+                            const markNotificationRead = async (id: string) => {
+                              await markNotificationReadApi(id);
+                              setNotifications((prev) => {
+                                let wasUnread = false;
+                                const next = prev.map((n) => {
+                                  if (n._id === id) {
+                                    if (!n.isRead) wasUnread = true;
+                                    return { ...n, isRead: true };
+                                  }
+                                  return n;
+                                });
+                                if (wasUnread) {
+                                  setUnreadCount((c) => Math.max(0, c - 1));
+                                }
+                                return next;
+                              });
+                            };
 
-  const unpinPost = () => {
-    if (!user) return;
-    setUsers((prev) =>
-      prev.map((u) => (u._id === user._id ? { ...u, pinnedPost: null } : u))
-    );
-  };
+                              const markAllNotificationsRead = async () => {
+                                await markAllNotificationsReadApi();
+                                setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+                                setUnreadCount(0);
+                              };
 
-  const updateProfile = (data: {
-    name: string;
-    bio: string;
-    avatarUrl?: string;
-  }) => {
-    if (!user) return;
-    if (
-      user.avatarUrl &&
-      user.avatarUrl.startsWith('blob:') &&
-      user.avatarUrl !== data.avatarUrl
-    ) {
-      URL.revokeObjectURL(user.avatarUrl);
-    }
+                              return (
+                                <AuthContext.Provider
+                                  value={{
+                                    user,
+                                    authLoading,
+                                    viewRole,
+                                    users: Object.values(usersMap),
+                                    getUserById,
+                                    upsertPeople,
+                                    posts,
+                                    postsLoading,
+                                    postsError,
+                                    reloadPosts,
+                                    notifications,
+                                    unreadCount,
+                                    reloadNotifications,
+                                    composerOpen,
+                                    editingPost,
+                                    openCreateComposer,
+                                    openEditComposer,
+                                    closeComposer,
+                                    loginWithEmail,
+                                    registerAccount,
+                                    verifyOtpAccount,
+                                    resendOtpAccount,
+                                    logout,
+                                    toggleLike,
+                                    toggleSave,
+                                    incrementShare,
+                                    createPost,
+                                    updatePost,
+                                    deletePost,
+                                    pinPost,
+                                    unpinPost,
+                                    updateProfile,
+                                    markNotificationRead,
+                                    markAllNotificationsRead,
+                                  }}
+                                >
+                                  {children}
+                                </AuthContext.Provider>
+                              );
+                            }
 
-    setUsers((prev) =>
-      prev.map((u) =>
-        u._id === user._id
-          ? {
-            ...u,
-            name: data.name,
-            bio: data.bio,
-            avatarUrl: data.avatarUrl,
-            updatedAt: new Date().toISOString(),
-          }
-          : u
-      )
-    );
-  };
-
-  const markNotificationRead = (id: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n._id === id ? { ...n, isRead: true } : n))
-    );
-  };
-
-  const markAllNotificationsRead = () => {
-    if (!user) return;
-    setNotifications((prev) =>
-      prev.map((n) => (n.recipientId === user._id ? { ...n, isRead: true } : n))
-    );
-  };
-
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        viewRole,
-        users,
-        getUserById,
-        posts,
-        comments,
-        notifications,
-        unreadCount,
-        composerOpen,
-        editingPost,
-        openCreateComposer,
-        openEditComposer,
-        closeComposer,
-        setDevViewRole,
-        loginWithEmail,
-        registerUser,
-        logout,
-        toggleLike,
-        toggleSave,
-        incrementShare,
-        addComment,
-        deleteComment,
-        createPost,
-        updatePost,
-        deletePost,
-        pinPost,
-        unpinPost,
-        updateProfile,
-        markNotificationRead,
-        markAllNotificationsRead,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
-}
-
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error('useAuth must be used within AuthProvider');
-  }
-  return ctx;
-}
+                            export function useAuth(): AuthContextValue {
+                              const ctx = useContext(AuthContext);
+                              if (!ctx) {
+                                throw new Error('useAuth must be used within AuthProvider');
+                              }
+                              return ctx;
+                            }
