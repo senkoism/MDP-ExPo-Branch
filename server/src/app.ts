@@ -4,7 +4,9 @@ import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import authRoutes from './routes/auth.js';
+import commentRoutes from './routes/comments.js';
 import postRoutes from './routes/posts.js';
+import savedRoutes from './routes/saved.js';
 
 export function createApp(): Express {
   const app = express();
@@ -34,6 +36,8 @@ export function createApp(): Express {
 
   app.use('/api/auth', authRoutes);
   app.use('/api/posts', postRoutes);
+  app.use('/api/comments', commentRoutes);
+  app.use('/api/saved', savedRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

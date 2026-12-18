@@ -7,9 +7,20 @@ import {
   searchPosts,
   updatePost,
 } from '../controllers/postController.js';
+import {
+  createComment,
+  listComments,
+  sharePost,
+  toggleLike,
+  toggleSave,
+} from '../controllers/interactionController.js';
 import { optionalAuth, requireAuth, requireRole } from '../middleware/auth.js';
 import { uploadPostMedia } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
+import {
+  createCommentBodySchema,
+  paginationQuerySchema,
+} from '../validators/interaction.js';
 import {
   listPostsQuerySchema,
   postBodySchema,
@@ -46,6 +57,21 @@ router.delete(
   requireRole('internal'),
   validate({ params: postIdParamSchema }),
   deletePost
+);
+
+router.post('/:id/like', requireAuth, validate({ params: postIdParamSchema }), toggleLike);
+router.post('/:id/share', requireAuth, validate({ params: postIdParamSchema }), sharePost);
+router.post('/:id/save', requireAuth, validate({ params: postIdParamSchema }), toggleSave);
+router.get(
+  '/:id/comments',
+  validate({ params: postIdParamSchema, query: paginationQuerySchema }),
+  listComments
+);
+router.post(
+  '/:id/comments',
+  requireAuth,
+  validate({ params: postIdParamSchema, body: createCommentBodySchema }),
+  createComment
 );
 
 export default router;

@@ -6,6 +6,7 @@ import { derivePostProdiTags, prodiFromNpm, type ProdiTag } from '../lib/prodi.j
 import { escapeRegex } from '../lib/regex.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { Post, type IPost } from '../models/Post.js';
+import { Comment } from '../models/Comment.js';
 import { User, type IUser } from '../models/User.js';
 import { deleteCloudinaryAsset, uploadBufferToCloudinary, type UploadedMediaResult } from '../services/upload.js';
 import type { ListPostsQuery, PostBody, SearchPostsQuery } from '../validators/post.js';
@@ -383,6 +384,7 @@ export async function deletePost(req: Request, res: Response, next: NextFunction
     }
 
     await Promise.all([
+      Comment.deleteMany({ post: post._id }),
       User.updateMany({ savedPosts: post._id }, { $pull: { savedPosts: post._id } }),
       User.updateMany({ pinnedPost: post._id }, { $set: { pinnedPost: null } }),
       Post.deleteOne({ _id: post._id }),
