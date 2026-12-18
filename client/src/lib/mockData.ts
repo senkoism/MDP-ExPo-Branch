@@ -70,10 +70,13 @@ export const MOCK_POSTS: Post[] = [
     title: 'Portal Absensi MDP',
     description:
     'Aplikasi absensi sederhana untuk kelas dengan QR dinamis dan rekap kehadiran otomatis per pertemuan. Kode ada di GitHub dan demo sudah online.',
-    tags: ['if', 'react', 'typescript'],
+    tags: ['if', 'dk', 'react', 'typescript'],
+    manualProdiTags: [],
     media: [],
-    repoUrl: 'https://github.com/mdp-expo/portal-absensi',
-    projectUrl: 'https://absensi-mdp.vercel.app',
+    links: [
+      'https://github.com/mdp-expo/portal-absensi',
+      'https://absensi-mdp.vercel.app',
+    ],
     collaboratorIds: ['u2'],
     likeCount: 48,
     commentCount: 2,
@@ -91,6 +94,7 @@ export const MOCK_POSTS: Post[] = [
     description:
     'Eksplorasi tipografi dan fotografi untuk tugas akhir semester. Menggabungkan motif songket dengan tata letak modern.',
     tags: ['dk', 'poster', 'ilustrasi'],
+    manualProdiTags: [],
     media: [
       {
         url: 'https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=900&q=80',
@@ -107,6 +111,7 @@ export const MOCK_POSTS: Post[] = [
         height: 675,
       },
     ],
+    links: [],
     collaboratorIds: [],
     likeCount: 132,
     commentCount: 1,
@@ -123,7 +128,8 @@ export const MOCK_POSTS: Post[] = [
     title: 'Analisis Sistem Informasi Rumah Sakit',
     description:
       'Paper hasil kolaborasi mengenai evaluasi usability rekam medis elektronik menggunakan metode System Usability Scale.',
-    tags: ['if', 'paper', 'usability'],
+    tags: ['if', 'dk', 'paper', 'usability'],
+    manualProdiTags: [],
     media: [
       {
         url: 'https://example.com/paper-si-rs.pdf',
@@ -131,6 +137,7 @@ export const MOCK_POSTS: Post[] = [
         resourceType: 'raw',
       },
     ],
+    links: [],
     collaboratorIds: ['u2'],
     likeCount: 20,
     commentCount: 0,
@@ -147,7 +154,8 @@ export const MOCK_POSTS: Post[] = [
     title: 'Demo Antarmuka Smart Hydroponic',
     description:
     'Video demonstrasi desain antarmuka pembacaan sensor pH dan TDS secara real-time dengan kontrol pompa otomatis.',
-    tags: ['dk', 'iot', 'uiux'],
+    tags: ['dk', 'if', 'iot', 'uiux'],
+    manualProdiTags: [],
     media: [
       {
         url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
@@ -157,7 +165,7 @@ export const MOCK_POSTS: Post[] = [
         height: 720,
       },
     ],
-    repoUrl: 'https://github.com/mdp-expo/smart-hydroponic',
+    links: ['https://github.com/mdp-expo/smart-hydroponic'],
     collaboratorIds: ['u1'],
     likeCount: 32,
     commentCount: 0,
@@ -175,6 +183,7 @@ export const MOCK_POSTS: Post[] = [
     description:
       'Video animasi pendek untuk pengenalan fasilitas laboratorium dan kegiatan mahasiswa baru.',
     tags: ['dk', 'video', 'animasi'],
+    manualProdiTags: [],
     media: [
       {
         url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
@@ -184,6 +193,7 @@ export const MOCK_POSTS: Post[] = [
         height: 720,
       },
     ],
+    links: [],
     collaboratorIds: [],
     likeCount: 24,
     commentCount: 0,
@@ -201,8 +211,9 @@ export const MOCK_POSTS: Post[] = [
     description:
       'Alat baris perintah ringan untuk mengecek jadwal kuliah dan ruang lab langsung dari terminal. Link-only repo.',
     tags: ['if', 'cli', 'nodejs'],
+    manualProdiTags: [],
     media: [],
-    repoUrl: 'https://github.com/mdp-expo/cli-jadwal',
+    links: ['https://github.com/mdp-expo/cli-jadwal'],
     collaboratorIds: [],
     likeCount: 18,
     commentCount: 0,
@@ -220,6 +231,7 @@ export const MOCK_POSTS: Post[] = [
     description:
       'Wireframe dan eksplorasi komponen antarmuka untuk layanan terpadu mahasiswa.',
     tags: ['dk', 'uiux', 'figma'],
+    manualProdiTags: [],
     media: [
       {
         url: 'https://images.unsplash.com/photo-1581291518633-83b4ebd1d83e?auto=format&fit=crop&w=900&q=80',
@@ -229,6 +241,7 @@ export const MOCK_POSTS: Post[] = [
         height: 600,
       },
     ],
+    links: [],
     collaboratorIds: [],
     likeCount: 9,
     commentCount: 0,
@@ -246,6 +259,7 @@ export const MOCK_POSTS: Post[] = [
     description:
     'Studi kasus perancangan indeks basis data katalog produk daring untuk meningkatkan kecepatan pencarian UMKM.',
     tags: ['if', 'umkm', 'database'],
+    manualProdiTags: [],
     media: [
       {
         url: 'https://example.com/paper-umkm.pdf',
@@ -253,6 +267,7 @@ export const MOCK_POSTS: Post[] = [
         resourceType: 'raw',
       },
     ],
+    links: [],
     collaboratorIds: [],
     likeCount: 6,
     commentCount: 0,
@@ -270,6 +285,7 @@ export const MOCK_POSTS: Post[] = [
     description:
       'Identitas visual untuk kedai kopi mahasiswa dengan palet hangat dan tipografi geometris.',
     tags: ['dk', 'branding', 'logo'],
+    manualProdiTags: [],
     media: [
       {
         url: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=80',
@@ -279,6 +295,7 @@ export const MOCK_POSTS: Post[] = [
         height: 1000,
       },
     ],
+    links: [],
     collaboratorIds: [],
     likeCount: 25,
     commentCount: 0,
@@ -296,8 +313,9 @@ export const MOCK_POSTS: Post[] = [
     description:
       'Situs profil dan jadwal latihan UKM Musik Universitas MDP. Proyek web tanpa media statis, langsung ke demo online.',
     tags: ['if', 'web', 'ukm'],
+    manualProdiTags: [],
     media: [],
-    projectUrl: 'https://ukm-musik-mdp.example.com',
+    links: ['https://ukm-musik-mdp.example.com'],
     collaboratorIds: [],
     likeCount: 11,
     commentCount: 0,
@@ -315,6 +333,7 @@ export const MOCK_POSTS: Post[] = [
     description:
       'Rangkaian foto kegiatan pameran karya mahasiswa di aula utama kampus.',
     tags: ['dk', 'fotografi', 'kampus'],
+    manualProdiTags: [],
     media: [
       {
         url: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1000&q=80',
@@ -338,6 +357,7 @@ export const MOCK_POSTS: Post[] = [
         height: 700,
       },
     ],
+    links: [],
     collaboratorIds: [],
     likeCount: 41,
     commentCount: 0,
@@ -355,6 +375,7 @@ export const MOCK_POSTS: Post[] = [
     description:
     'Laporan perancangan aplikasi buku besar sederhana dan validasi transaksi otomatis.',
     tags: ['if', 'keuangan', 'otomasi'],
+    manualProdiTags: [],
     media: [
       {
         url: 'https://example.com/paper-koperasi.pdf',
@@ -362,6 +383,7 @@ export const MOCK_POSTS: Post[] = [
         resourceType: 'raw',
       },
     ],
+    links: [],
     collaboratorIds: [],
     likeCount: 7,
     commentCount: 0,
@@ -379,6 +401,7 @@ export const MOCK_POSTS: Post[] = [
     description:
       'Antarmuka pemantauan suhu dan kelembaban laboratorium komputer menggunakan MQTT dan WebSocket.',
     tags: ['if', 'iot', 'mqtt'],
+    manualProdiTags: [],
     media: [
       {
         url: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=80',
@@ -388,7 +411,7 @@ export const MOCK_POSTS: Post[] = [
         height: 600,
       },
     ],
-    repoUrl: 'https://github.com/mdp-expo/lab-temp-dashboard',
+    links: ['https://github.com/mdp-expo/lab-temp-dashboard'],
     collaboratorIds: [],
     likeCount: 19,
     commentCount: 0,

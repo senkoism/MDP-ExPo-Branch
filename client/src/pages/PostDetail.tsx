@@ -12,7 +12,7 @@ import { ActionButton } from '../components/ActionButton';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EmptyState } from '../components/EmptyState';
 import { LinkCard } from '../components/LinkCard';
-import { LoginPrompt } from '../components/LoginPrompt';
+import { LoginPrompt, type LoginPromptAction } from '../components/LoginPrompt';
 import { PageHeader } from '../components/PageHeader';
 import { PostTypeIcon } from '../components/PostItem';
 import { RightRail } from '../components/RightRail';
@@ -26,6 +26,7 @@ import { LIMITS, POST_TYPE_LABELS, UI_STRINGS } from '../lib/constants';
 import { MOCK_GITHUB_REPOS } from '../lib/mockData';
 import { formatFullDate, formatRelativeTime } from '../lib/time';
 import { formatTag } from '../lib/utils';
+import { isGitHubRepoUrl } from '../lib/validators';
 import type { User } from '../types/user';
 
 export function PostDetail() {
@@ -47,7 +48,10 @@ export function PostDetail() {
 
   const [commentText, setCommentText] = useState('');
   const [visibleComments, setVisibleComments] = useState<number>(LIMITS.pageSize);
-  const [loginPromptOpen, setLoginPromptOpen] = useState(false);
+  const [loginPrompt, setLoginPrompt] = useState<{
+    action: LoginPromptAction;
+    authorName?: string;
+  } | null>(null);
   const [deleteCommentId, setDeleteCommentId] = useState<string | null>(null);
 
   const post = posts.find((p) => p._id === id);
@@ -77,18 +81,19 @@ export function PostDetail() {
   const images = post.media.filter((m) => m.resourceType === 'image');
   const video = post.media.find((m) => m.resourceType === 'video');
   const paper = post.media.find((m) => m.resourceType === 'raw');
-  const repoInfo = post.repoUrl ? MOCK_GITHUB_REPOS[post.repoUrl] : undefined;
+  const firstGitHubRepoUrl = post.links.find((url) => isGitHubRepoUrl(url));
+  const repoInfo = firstGitHubRepoUrl ? MOCK_GITHUB_REPOS[firstGitHubRepoUrl] : undefined;
 
-  const requireAuthOr = (action: () => void) => {
+  const requireAuthOr = (actionType: LoginPromptAction, action: () => void) => {
     if (viewRole === 'guest') {
-      setLoginPromptOpen(true);
+      setLoginPrompt({ action: actionType, authorName });
       return;
     }
     action();
   };
 
   const handleShare = () => {
-    requireAuthOr(async () => {
+    requireAuthOr('share', async () => {
       try {
         await navigator.clipboard.writeText(window.location.href);
         incrementShare(post._id);
@@ -101,7 +106,7 @@ export function PostDetail() {
   };
 
   const handleSave = () => {
-    requireAuthOr(() => {
+    requireAuthOr('save', () => {
       toggleSave(post._id);
       showToast(post.savedByMe ? UI_STRINGS.post.unsavedToast : UI_STRINGS.post.savedToast);
     });
@@ -109,7 +114,7 @@ export function PostDetail() {
 
   const handleCommentSubmit = (e: FormEvent) => {
     e.preventDefault();
-    requireAuthOr(() => {
+    requireAuthOr('comment', () => {
       if (!commentText.trim()) return;
       addComment(post._id, commentText.trim());
       setCommentText('');
@@ -154,166 +159,185 @@ export function PostDetail() {
                 {POST_TYPE_LABELS[post.type]}
               </Badge>
               {post.tags.map((tag) => (
-                  <Link key={tag} to={`/explore?tags=${encodeURIComponent(tag)}`} className="rounded-full">
-                    <Badge variant="soft">{formatTag(tag)}</Badge>
-                  </Link>
+                <Link key={tag} to={`/explore?tags=${encodeURIComponent(tag)}`} className="rounded-full">
+                  <Badge variant="soft">{formatTag(tag)}</Badge>
+                </Link>
               ))}
-                </div>
+            </div>
 
-            {/* Full-width media */ }
+            {/* Full-width media */}
             {
-                  images.length > 0 && (
-                    <div className="mt-3 flex flex-col gap-2">
-                      {images.map((img, idx) => (
-                        <img
-                          key={img.publicId || idx}
-                          src={img.url}
-                          alt={post.title}
-                          className="w-full rounded-[16px] border border-[var(--line)] object-cover"
-                        />
-                      ))}
-                    </div>
-                  )
-                }
-
-            { video && (
-                  <div className="mt-3 overflow-hidden rounded-[16px] border border-[var(--line)] bg-[var(--hi)]">
-                    <video src={video.url} controls preload="metadata" className="w-full" />
-                  </div>
-                )}
-
-              {paper && (
-                <div className="mt-3">
-                  <LinkCard
-                    kind="paper"
-                    url={paper.url}
-                    title={`${post.title}.pdf`}
-                    subtitle={UI_STRINGS.post.pdfBadge}
-                  />
+              images.length > 0 && (
+                <div className="mt-3 flex flex-col gap-2">
+                  {images.map((img, idx) => (
+                    <img
+                      key={img.publicId || idx}
+                      src={img.url}
+                      alt={post.title}
+                      className="w-full rounded-[16px] border border-[var(--line)] object-cover"
+                    />
+                  ))}
                 </div>
-              )}
+              )
+            }
 
-              {/* Links */}
-              <div className="mt-3 space-y-2">
-                {post.repoUrl && <LinkCard kind="repo" url={post.repoUrl} />}
-                {post.projectUrl && <LinkCard kind="project" url={post.projectUrl} />}
+            {video && (
+              <div className="mt-3 overflow-hidden rounded-[16px] border border-[var(--line)] bg-[var(--hi)]">
+                <video src={video.url} controls preload="metadata" className="w-full" />
               </div>
+            )}
 
-              {/* Collaborators */}
-                {
-                  collaborators.length > 0 && (
-                    <div className="mt-4">
-                      <p className="text-[13px] font-semibold uppercase tracking-wide text-[var(--muted)]">
-                        {UI_STRINGS.postDetail.collaborators}
-                      </p>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                          {
-                            collaborators.map((collab) => (
-                              <Link
-                                key={collab._id}
-                                to={`/profile/${collab._id}`}
-                                className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] py-1 pl-1 pr-3 text-[14px] font-semibold text-[var(--text)] hover:bg-[var(--soft)]"
-                              >
-                                <UserAvatar name={collab.name} avatarUrl={collab.avatarUrl} size="sm" />
-                                <span>{collab.name}</span>
-                              </Link>
-                            ))
-                          }
+            {paper && (
+              <div className="mt-3">
+                <LinkCard
+                  kind="paper"
+                  url={paper.url}
+                  title={`${post.title}.pdf`}
+                  subtitle={UI_STRINGS.post.pdfBadge}
+                />
+              </div>
+            )}
+
+            {/* Links */}
+            {post.links.length > 0 && (
+              <div className="mt-3 space-y-2">
+                {post.links.map((url) => (
+                  <LinkCard key={url} url={url} />
+                ))}
+              </div>
+            )}
+
+            {/* Collaborators */}
+            {
+              collaborators.length > 0 && (
+                <div className="mt-4">
+                  <p className="text-[13px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                    {UI_STRINGS.postDetail.collaborators}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {
+                      collaborators.map((collab) => (
+                        <Link
+                          key={collab._id}
+                          to={`/profile/${collab._id}`}
+                          className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] py-1 pl-1 pr-3 text-[14px] font-semibold text-[var(--text)] hover:bg-[var(--soft)]"
+                        >
+                          <UserAvatar name={collab.name} avatarUrl={collab.avatarUrl} size="sm" />
+                          <span>{collab.name}</span>
+                        </Link>
+                      ))
+                    }
+                  </div>
                 </div>
-                    </div>
-                  )
-                }
+              )
+            }
 
             {/* GitHub repo info card */}
-              {post.repoUrl && (
-                <div className="mt-4 rounded-[16px] border border-[var(--line)] bg-[var(--surface)] p-4">
-                  <p className="text-[13px] font-semibold uppercase tracking-wide text-[var(--muted)]">
-                    {UI_STRINGS.postDetail.githubRepo}
-                  </p>
-                  {repoInfo ? (
-                    <div className="mt-2 space-y-1.5">
-                      <p className="font-semibold text-[var(--text)]">{repoInfo.fullName}</p>
-                      {repoInfo.description && (
-                        <p className="text-[14px] text-[var(--muted)]">{repoInfo.description}</p>
-                      )}
-                      <div className="flex flex-wrap items-center gap-3 text-[13px] text-[var(--muted)]">
-                        {repoInfo.language && <Badge variant="soft">{repoInfo.language}</Badge>}
-                        <span className="inline-flex items-center gap-1">
-                          <Star className="h-3.5 w-3.5" /> {repoInfo.stars}
-                        </span>
-                        <span>Forks: {repoInfo.forks}</span>
-                      </div>
+            {firstGitHubRepoUrl && (
+              <div className="mt-4 rounded-[16px] border border-[var(--line)] bg-[var(--surface)] p-4">
+                <p className="text-[13px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                  {UI_STRINGS.postDetail.githubRepo}
+                </p>
+                {repoInfo ? (
+                  <div className="mt-2 space-y-1.5">
+                    <p className="font-semibold text-[var(--text)]">{repoInfo.fullName}</p>
+                    {repoInfo.description && (
+                      <p className="text-[14px] text-[var(--muted)]">{repoInfo.description}</p>
+                    )}
+                    <div className="flex flex-wrap items-center gap-3 text-[13px] text-[var(--muted)]">
+                      {repoInfo.language && <Badge variant="soft">{repoInfo.language}</Badge>}
+                      <span className="inline-flex items-center gap-1">
+                        <Star className="h-3.5 w-3.5" /> {repoInfo.stars}
+                      </span>
+                      <span>Forks: {repoInfo.forks}</span>
                     </div>
-                  ) : (
-                    <p className="mt-1 text-[14px] text-[var(--muted)]">
-                      {UI_STRINGS.postDetail.repoUnavailable}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* Full timestamp */}
-              <p className="mt-4 text-[14px] text-[var(--muted)]">
-                {formatFullDate(post.createdAt)}
-              </p>
-
-              {/* Action row */}
-              <div className="mt-3 flex items-center gap-1 border-t border-[var(--line)] pt-3">
-                <ActionButton
-                  variant="bare"
-                  icon={<MessageCircle />}
-                  label={UI_STRINGS.postDetail.commentActionAria}
-                  count={postComments.length}
-                  onClick={() => document.getElementById('detail-comment-input')?.focus()}
-                />
-                <ActionButton
-                  variant="bare"
-                  icon={<Heart />}
-                  label={UI_STRINGS.postDetail.likeActionAria}
-                  count={post.likeCount}
-                  pressed={post.likedByMe}
-                  onClick={() => requireAuthOr(() => toggleLike(post._id))}
-                />
-                <ActionButton
-                  variant="bare"
-                  icon={<Share2 />}
-                  label={UI_STRINGS.postDetail.shareActionAria}
-                  count={post.shareCount}
-                  onClick={handleShare}
-                />
-                <ActionButton
-                  variant="bare"
-                  icon={<Bookmark />}
-                  label={UI_STRINGS.postDetail.saveActionAria}
-                  pressed={post.savedByMe}
-                  onClick={handleSave}
-                  className="ml-auto"
-                />
+                  </div>
+                ) : (
+                  <p className="mt-1 text-[14px] text-[var(--muted)]">
+                    {UI_STRINGS.postDetail.repoUnavailable}
+                  </p>
+                )}
               </div>
+            )}
+
+            {/* Full timestamp */}
+            <p className="mt-4 text-[14px] text-[var(--muted)]">
+              {formatFullDate(post.createdAt)}
+            </p>
+
+            {/* Action row */}
+            <div className="mt-3 flex items-center gap-1 border-t border-[var(--line)] pt-3">
+              <ActionButton
+                variant="bare"
+                icon={<MessageCircle />}
+                label={UI_STRINGS.postDetail.commentActionAria}
+                count={postComments.length}
+                onClick={() =>
+                  requireAuthOr('comment', () => {
+                    document.getElementById('detail-comment-input')?.focus();
+                  })
+                }
+              />
+              <ActionButton
+                variant="bare"
+                icon={<Heart />}
+                label={UI_STRINGS.postDetail.likeActionAria}
+                count={post.likeCount}
+                pressed={post.likedByMe}
+                onClick={() => requireAuthOr('like', () => toggleLike(post._id))}
+              />
+              <ActionButton
+                variant="bare"
+                icon={<Share2 />}
+                label={UI_STRINGS.postDetail.shareActionAria}
+                count={post.shareCount}
+                onClick={handleShare}
+              />
+              <ActionButton
+                variant="bare"
+                icon={<Bookmark />}
+                label={UI_STRINGS.postDetail.saveActionAria}
+                pressed={post.savedByMe}
+                onClick={handleSave}
+                className="ml-auto"
+              />
+            </div>
           </article>
 
           {/* Comment box */}
-          <form onSubmit={handleCommentSubmit} className="flex gap-3 border-b border-[var(--line)] px-5 py-4">
-            <UserAvatar
-              name={user?.name ?? UI_STRINGS.common.guestName}
-              avatarUrl={user?.avatarUrl}
-              size="md"
-            />
-            <div className="flex-1 space-y-2">
-              <Textarea
-                id="detail-comment-input"
-                placeholder={UI_STRINGS.postDetail.commentPlaceholder}
-                value={commentText}
-                onChange={(e) => setCommentText(e.target.value)}
-                className="min-h-[80px]"
-              />
-              <div className="flex justify-end">
-                <Button type="submit" variant="primary" size="sm">
-                  {UI_STRINGS.postDetail.sendComment}
-                </Button>
-              </div>
+          {viewRole === 'guest' ? (
+            <div className="border-b border-[var(--line)] px-5 py-4">
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => setLoginPrompt({ action: 'comment', authorName })}
+              >
+                {UI_STRINGS.postDetail.loginToComment}
+              </Button>
             </div>
-          </form>
+          ) : (
+            <form onSubmit={handleCommentSubmit} className="flex gap-3 border-b border-[var(--line)] px-5 py-4">
+              <UserAvatar
+                name={user?.name ?? UI_STRINGS.common.guestName}
+                avatarUrl={user?.avatarUrl}
+                size="md"
+              />
+              <div className="flex-1 space-y-2">
+                <Textarea
+                  id="detail-comment-input"
+                  placeholder={UI_STRINGS.postDetail.commentPlaceholder}
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                  className="min-h-[80px]"
+                />
+                <div className="flex justify-end">
+                  <Button type="submit" variant="primary" size="sm">
+                    {UI_STRINGS.postDetail.sendComment}
+                  </Button>
+                </div>
+              </div>
+            </form>
+          )}
 
           {/* Comments list */}
           {shownComments.length === 0 ? (
@@ -385,17 +409,22 @@ export function PostDetail() {
         </div>
       </div>
 
-      <LoginPrompt open={loginPromptOpen} onClose={() => setLoginPromptOpen(false)} />
+      <LoginPrompt
+        open={Boolean(loginPrompt)}
+        action={loginPrompt?.action}
+        authorName={loginPrompt?.authorName}
+        onClose={() => setLoginPrompt(null)}
+      />
 
-        <ConfirmDialog
+      <ConfirmDialog
         open={deleteCommentId !== null}
         title={UI_STRINGS.postDetail.deleteCommentTitle}
         description={UI_STRINGS.postDetail.deleteCommentDesc}
-      onNo={() => setDeleteCommentId(null)}
-      onYes={() => {
-        if (deleteCommentId) deleteComment(deleteCommentId);
-        setDeleteCommentId(null);
-      }}
+        onNo={() => setDeleteCommentId(null)}
+        onYes={() => {
+          if (deleteCommentId) deleteComment(deleteCommentId);
+          setDeleteCommentId(null);
+        }}
       />
     </div>
   );

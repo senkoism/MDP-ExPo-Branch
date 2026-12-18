@@ -2,7 +2,7 @@ import { Bookmark, Compass, User as UserIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { EmptyState } from '../components/EmptyState';
-import { LoginPrompt } from '../components/LoginPrompt';
+import { LoginPrompt, type LoginPromptAction } from '../components/LoginPrompt';
 import { PostItem } from '../components/PostItem';
 import { ProfileHeader } from '../components/ProfileHeader';
 import { ProfileTabs, type ProfileTabKey } from '../components/ProfileTabs';
@@ -31,7 +31,10 @@ export function Profile() {
   } = useAuth();
 
   const [visibleCount, setVisibleCount] = useState<number>(LIMITS.pageSize);
-  const [loginPromptOpen, setLoginPromptOpen] = useState(false);
+  const [loginPrompt, setLoginPrompt] = useState<{
+    action: LoginPromptAction;
+    authorName?: string;
+  } | null>(null);
 
   const profileUser = users.find((u) => u._id === id);
 
@@ -83,7 +86,7 @@ export function Profile() {
   const collabPosts = posts.filter(
     (p) =>
       p.authorId !== profileUser._id &&
-    p.collaboratorIds.includes(profileUser._id)
+      p.collaboratorIds.includes(profileUser._id)
   );
 
   const displayedPosts =
@@ -96,16 +99,22 @@ export function Profile() {
   const visiblePosts = displayedPosts.slice(0, visibleCount);
   const hasMore = visibleCount < displayedPosts.length;
 
-  const requireAuthOr = (action: () => void) => {
+  const requireAuthOr = (
+    actionType: LoginPromptAction,
+    authorName: string | undefined,
+    action: () => void
+  ) => {
     if (viewRole === 'guest') {
-      setLoginPromptOpen(true);
+      setLoginPrompt({ action: actionType, authorName });
       return;
     }
     action();
   };
 
   const handleShare = (postId: string) => {
-    requireAuthOr(async () => {
+    const target = posts.find((p) => p._id === postId);
+    const targetAuthor = target ? users.find((u) => u._id === target.authorId)?.name : undefined;
+    requireAuthOr('share', targetAuthor, async () => {
       try {
         await navigator.clipboard.writeText(`${window.location.origin}/post/${postId}`);
         incrementShare(postId);
@@ -118,8 +127,9 @@ export function Profile() {
   };
 
   const handleSave = (postId: string) => {
-    requireAuthOr(() => {
-      const target = posts.find((p) => p._id === postId);
+    const target = posts.find((p) => p._id === postId);
+    const targetAuthor = target ? users.find((u) => u._id === target.authorId)?.name : undefined;
+    requireAuthOr('save', targetAuthor, () => {
       toggleSave(postId);
       showToast(target?.savedByMe ? UI_STRINGS.post.unsavedToast : UI_STRINGS.post.savedToast);
     });
@@ -180,10 +190,21 @@ export function Profile() {
                         isInternalViewer={viewRole === 'internal'}
                         isPinned={activeTab === 'posts' && profileUser.pinnedPost === post._id}
                         hasExistingPin={Boolean(user?.pinnedPost)}
-                        onToggleLike={(pid) => requireAuthOr(() => toggleLike(pid))}
+                        onToggleLike={(pid) => {
+                          const targetAuthor = users.find((u) => u._id === post.authorId)?.name;
+                          requireAuthOr('like', targetAuthor, () => toggleLike(pid));
+                        }}
                         onToggleSave={handleSave}
                         onShare={handleShare}
-                        onComment={(pid) => requireAuthOr(() => navigate(`/post/${pid}`))}
+                        onComment={(pid) => {
+                          const targetAuthor = users.find((u) => u._id === post.authorId)?.name;
+                          requireAuthOr('comment', targetAuthor, () => navigate(`/post/${pid}`));
+                        }}
+                        onGuestDetail={
+                          viewRole === 'guest'
+                            ? (authorName) => setLoginPrompt({ action: 'detail', authorName })
+                            : undefined
+                        }
                         onEdit={openEditComposer}
                         onDelete={(pid) => {
                           deletePost(pid);
@@ -222,7 +243,12 @@ export function Profile() {
         </div>
       </div>
 
-      <LoginPrompt open={loginPromptOpen} onClose={() => setLoginPromptOpen(false)} />
+      <LoginPrompt
+        open={Boolean(loginPrompt)}
+        action={loginPrompt?.action}
+        authorName={loginPrompt?.authorName}
+        onClose={() => setLoginPrompt(null)}
+      />
     </div>
   );
 }

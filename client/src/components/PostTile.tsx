@@ -15,7 +15,13 @@ export function getPostTileAspect(post: Post): number {
   return 1;
 }
 
-export function PostTile({ post }: { post: Post }) {
+export function PostTile({
+  post,
+  onGuestClick,
+}: {
+  post: Post;
+  onGuestClick?: (post: Post) => void;
+}) {
   const [imgError, setImgError] = useState(false);
 
   const firstImage = post.media.find((m) => m.resourceType === 'image');
@@ -39,6 +45,12 @@ export function PostTile({ post }: { post: Post }) {
     <Link
       to={`/post/${post._id}`}
       aria-label={post.title}
+      onClick={(e) => {
+        if (onGuestClick) {
+          e.preventDefault();
+          onGuestClick(post);
+        }
+      }}
       style={{ aspectRatio: String(aspect) }}
       className="group relative flex flex-col justify-center overflow-hidden rounded-[12px] bg-[var(--hi)] text-[var(--on-hi)]"
     >

@@ -29,9 +29,9 @@ export interface Post {
   title: string;
   description: string;
   tags: string[];
+  manualProdiTags?: ProdiTag[];
   media: PostMedia[];
-  repoUrl?: string;
-  projectUrl?: string;
+  links: string[];
   collaboratorIds: string[];
   likeCount: number;
   commentCount: number;

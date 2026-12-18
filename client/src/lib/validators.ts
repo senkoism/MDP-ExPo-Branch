@@ -5,6 +5,10 @@ import { mockStudents } from './mockData';
 const githubRepoRegex = /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/?$/;
 const tagRegex = /^[a-z0-9_]{1,24}$/;
 
+export function isGitHubRepoUrl(value: string): boolean {
+  return githubRepoRegex.test(value.trim());
+}
+
 export function isInternalEmail(email: string): boolean {
   const lower = email.trim().toLowerCase();
   return lower.endsWith('@mhs.mdp.ac.id') || lower.endsWith('@mdp.ac.id');
@@ -35,27 +39,27 @@ export const postSchema = z
       .array(z.string().regex(tagRegex, 'Tag hanya boleh huruf kecil, angka, dan _ (maks 24 karakter)'))
       .max(LIMITS.tagsMax, `Maksimal ${LIMITS.tagsMax} tag`),
     mediaKinds: z.array(z.enum(['image', 'video', 'raw'])).max(LIMITS.maxImages),
-    repoUrl: z
-      .string()
-      .trim()
-      .optional()
-      .refine((v) => !v || githubRepoRegex.test(v), 'URL repo harus format https://github.com/owner/repo'),
-    projectUrl: z
-      .string()
-      .trim()
-      .optional()
-      .refine((v) => !v || isValidHttpUrl(v), 'URL proyek harus diawali http:// atau https://'),
+    links: z
+      .array(
+        z
+          .string()
+          .trim()
+          .min(1, 'Link tidak boleh kosong')
+          .max(300, 'Link maksimal 300 karakter')
+          .refine(isValidHttpUrl, 'Link harus diawali http:// atau https://')
+      )
+      .max(3, 'Maksimal 3 link')
+      .refine((arr) => new Set(arr).size === arr.length, 'Link tidak boleh duplikat'),
   })
   .superRefine((data, ctx) => {
     const hasMedia = data.mediaKinds.length > 0;
-    const hasRepo = Boolean(data.repoUrl);
-    const hasProject = Boolean(data.projectUrl);
+    const hasLinks = data.links.length > 0;
 
-    if (!hasMedia && !hasRepo && !hasProject) {
+    if (!hasMedia && !hasLinks) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['mediaKinds'],
-        message: 'Postingan membutuhkan minimal satu lampiran, URL repo GitHub, atau URL proyek',
+        message: 'Postingan membutuhkan minimal satu lampiran atau link',
       });
     }
 

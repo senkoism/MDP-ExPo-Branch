@@ -51,6 +51,7 @@ export interface PostItemProps {
   onDelete?: (postId: string) => void;
   onPin?: (postId: string) => void;
   onUnpin?: () => void;
+  onGuestDetail?: (authorName: string) => void;
 }
 
 export function PostItem({
@@ -67,6 +68,7 @@ export function PostItem({
   onDelete,
   onPin,
   onUnpin,
+  onGuestDetail,
 }: PostItemProps) {
   const navigate = useNavigate();
   const { getUserById } = useAuth();
@@ -120,7 +122,13 @@ export function PostItem({
   return (
     <>
       <article
-        onClick={() => navigate(`/post/${post._id}`)}
+        onClick={() => {
+          if (onGuestDetail) {
+            onGuestDetail(authorName);
+            return;
+          }
+          navigate(`/post/${post._id}`);
+        }}
         className="relative flex gap-3 border-b border-[var(--line)] px-5 py-4 transition-colors duration-150 hover:bg-[var(--soft)] cursor-pointer"
       >
         <UserAvatar
@@ -147,11 +155,11 @@ export function PostItem({
             >
               {authorName}
             </Link>
-              { authorProdi && (
-                <span className="shrink-0 text-[14px] text-[var(--muted)]">
-                  {formatTag(authorProdi)}
-                </span>
-              )}
+            {authorProdi && (
+              <span className="shrink-0 text-[14px] text-[var(--muted)]">
+                {formatTag(authorProdi)}
+              </span>
+            )}
             <span aria-hidden="true" className="text-[14px] text-[var(--muted)]">
               ·
             </span>
@@ -226,7 +234,13 @@ export function PostItem({
           <h2 className="mt-1 font-heading text-[20px] font-bold leading-[1.2] text-[var(--text)]">
             <Link
               to={`/post/${post._id}`}
-              onClick={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (onGuestDetail) {
+                  e.preventDefault();
+                  onGuestDetail(authorName);
+                }
+              }}
               className="hover:underline"
             >
               {post.title}
@@ -240,7 +254,13 @@ export function PostItem({
           {showReadMore && (
             <Link
               to={`/post/${post._id}`}
-              onClick={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (onGuestDetail) {
+                  e.preventDefault();
+                  onGuestDetail(authorName);
+                }
+              }}
               className="mt-1 inline-block text-[14px] font-semibold text-[var(--hi)] hover:underline"
             >
               {UI_STRINGS.post.readMore}
@@ -322,17 +342,12 @@ export function PostItem({
             </div>
           )}
 
-          {/* LinkCards: repo then project */}
-          {post.repoUrl && (
-            <div className="mb-2">
-              <LinkCard kind="repo" url={post.repoUrl} />
+          {/* LinkCards */}
+          {post.links.map((url) => (
+            <div key={url} className="mb-2">
+              <LinkCard url={url} />
             </div>
-          )}
-          {post.projectUrl && (
-            <div className="mb-2">
-              <LinkCard kind="project" url={post.projectUrl} />
-            </div>
-          )}
+          ))}
 
           {/* Action row (ActionButton bare) */}
           <div className="mt-1 flex items-center gap-1">
@@ -370,26 +385,26 @@ export function PostItem({
         </div>
       </article>
 
-        <ConfirmDialog
+      <ConfirmDialog
         open={deleteDialogOpen}
         title={UI_STRINGS.post.deleteTitle}
         description={UI_STRINGS.post.deleteDesc}
-      onNo={() => setDeleteDialogOpen(false)}
-      onYes={() => {
-        setDeleteDialogOpen(false);
-        onDelete?.(post._id);
-      }}
+        onNo={() => setDeleteDialogOpen(false)}
+        onYes={() => {
+          setDeleteDialogOpen(false);
+          onDelete?.(post._id);
+        }}
       />
 
-        <ConfirmDialog
+      <ConfirmDialog
         open={pinDialogOpen}
         title={UI_STRINGS.post.pinReplaceTitle}
         description={UI_STRINGS.post.pinReplaceDesc}
-      onNo={() => setPinDialogOpen(false)}
-      onYes={() => {
-        setPinDialogOpen(false);
-        onPin?.(post._id);
-      }}
+        onNo={() => setPinDialogOpen(false)}
+        onYes={() => {
+          setPinDialogOpen(false);
+          onPin?.(post._id);
+        }}
       />
     </>
   );

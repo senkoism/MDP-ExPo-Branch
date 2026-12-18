@@ -1,6 +1,7 @@
 import { ArrowRight, Hash, Mail, User as UserIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { AuthLayout } from '../components/AuthLayout';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { UI_STRINGS } from '../lib/constants';
@@ -8,6 +9,8 @@ import { isInternalEmail, registerSchema } from '../lib/validators';
 
 export function Register() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from || '/';
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [npm, setNpm] = useState('');
@@ -34,12 +37,13 @@ export function Register() {
         name: parsed.data.name,
         email: parsed.data.email,
         npm: showNpm ? parsed.data.npm : undefined,
+        from,
       },
     });
   };
 
   return (
-    <div className="mx-auto max-w-[420px] py-8">
+    <AuthLayout>
       <div className="rounded-[16px] border border-[var(--line)] bg-[var(--surface)] p-6 shadow-[var(--shadow)] sm:p-8">
         <h1 className="font-heading text-[26px] font-bold text-[var(--text)]">
           {UI_STRINGS.auth.registerTitle}
@@ -105,11 +109,11 @@ export function Register() {
 
         <p className="mt-6 text-center text-[14px] text-[var(--muted)]">
           {UI_STRINGS.auth.hasAccount}{' '}
-          <Link to="/login" className="font-semibold text-[var(--hi)] hover:underline">
+          <Link to="/login" state={{ from }} className="font-semibold text-[var(--hi)] hover:underline">
             {UI_STRINGS.auth.goToLogin}
           </Link>
         </p>
       </div>
-    </div>
+    </AuthLayout >
   );
 }

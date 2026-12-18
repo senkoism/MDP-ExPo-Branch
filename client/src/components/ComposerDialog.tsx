@@ -1,6 +1,5 @@
 import {
   FileText,
-  GitBranch,
   Hash,
   Link as LinkIcon,
   Loader2,
@@ -15,10 +14,10 @@ import { useAuth } from '../context/AuthContext';
 import { LIMITS, POST_TYPE_LABELS, PRODI_TAGS, UI_STRINGS } from '../lib/constants';
 import { generateDraft, type AiDraftOutput } from '../lib/mockAi';
 import { derivePostType } from '../lib/postType';
-import { prodiFromNpm } from '../lib/prodi';
+import { derivePostProdiTags, normalizeProdiTag, prodiFromNpm } from '../lib/prodi';
 import { formatTag } from '../lib/utils';
-import { postSchema } from '../lib/validators';
-import type { PostMedia } from '../types/post';
+import { isValidHttpUrl, postSchema } from '../lib/validators';
+import type { PostMedia, ProdiTag } from '../types/post';
 import { ConfirmDialog } from './ConfirmDialog';
 import { LinkCard } from './LinkCard';
 import { PostTypeIcon } from './PostItem';
@@ -95,7 +94,6 @@ function ComposerDialogInner({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const authorProdi = prodiFromNpm(user.npm);
-  const lockedProdiTag = authorProdi?.toLowerCase();
 
   const initialFreeTags = (editingPost?.tags ?? []).filter(
     (t) => !PRODI_CODE_SET.has(t.toLowerCase())
@@ -104,8 +102,10 @@ function ComposerDialogInner({
   const [title, setTitle] = useState(editingPost?.title ?? '');
   const [description, setDescription] = useState(editingPost?.description ?? '');
   const [media, setMedia] = useState<PostMedia[]>(editingPost?.media ?? []);
-  const [repoUrl, setRepoUrl] = useState(editingPost?.repoUrl ?? '');
-  const [projectUrl, setProjectUrl] = useState(editingPost?.projectUrl ?? '');
+  const [links, setLinks] = useState<string[]>(editingPost?.links ?? []);
+  const [manualProdiTags, setManualProdiTags] = useState<ProdiTag[]>(
+    editingPost?.manualProdiTags ?? []
+  );
   const [freeTags, setFreeTags] = useState<string[]>(initialFreeTags);
   const [tagInput, setTagInput] = useState('');
   const [tagError, setTagError] = useState('');
@@ -114,9 +114,10 @@ function ComposerDialogInner({
   );
   const [collabQuery, setCollabQuery] = useState('');
 
-  const [showRepo, setShowRepo] = useState(Boolean(editingPost?.repoUrl));
-  const [showProject, setShowProject] = useState(Boolean(editingPost?.projectUrl));
-  const [showTags, setShowTags] = useState(initialFreeTags.length > 0);
+  const [showLinks, setShowLinks] = useState((editingPost?.links.length ?? 0) > 0);
+  const [showTags, setShowTags] = useState(
+    initialFreeTags.length > 0 || (editingPost?.manualProdiTags?.length ?? 0) > 0
+  );
   const [showCollab, setShowCollab] = useState((editingPost?.collaboratorIds.length ?? 0) > 0);
 
   const [aiOpen, setAiOpen] = useState(false);
@@ -129,25 +130,35 @@ function ComposerDialogInner({
   const [discardOpen, setDiscardOpen] = useState(false);
   const [error, setError] = useState('');
 
-  const allTags = lockedProdiTag
-    ? [lockedProdiTag, ...freeTags].slice(0, LIMITS.tagsMax)
-    : freeTags.slice(0, LIMITS.tagsMax);
+  const selectedCollaborators = users.filter(
+    (u) => collaboratorIds.includes(u._id) && u.role === 'internal' && u._id !== user._id
+  );
 
-  const maxFreeTags = lockedProdiTag ? LIMITS.tagsMax - 1 : LIMITS.tagsMax;
-
-  const hasAttachmentOrLink =
-    media.length > 0 || Boolean(repoUrl.trim()) || Boolean(projectUrl.trim());
-  const derivedType = derivePostType({
-    media,
-    repoUrl: repoUrl.trim() || undefined,
-    projectUrl: projectUrl.trim() || undefined,
+  const autoProdiTags = derivePostProdiTags({
+    authorProdi,
+    collaboratorProdis: selectedCollaborators.map((c) => prodiFromNpm(c.npm)),
+    manualProdiTags: [],
   });
+
+  const combinedProdiTags = derivePostProdiTags({
+    authorProdi,
+    collaboratorProdis: selectedCollaborators.map((c) => prodiFromNpm(c.npm)),
+    manualProdiTags,
+  });
+
+  const allTags = [
+    ...combinedProdiTags.map((p) => p.toLowerCase()),
+    ...freeTags.slice(0, LIMITS.tagsMax),
+  ];
+
+  const nonEmptyLinks = links.map((l) => l.trim()).filter(Boolean);
+  const hasAttachmentOrLink = media.length > 0 || nonEmptyLinks.length > 0;
+  const derivedType = derivePostType({ media, links: nonEmptyLinks });
 
   const isDirty =
     title !== (editingPost?.title ?? '') ||
     description !== (editingPost?.description ?? '') ||
-    repoUrl !== (editingPost?.repoUrl ?? '') ||
-    projectUrl !== (editingPost?.projectUrl ?? '') ||
+    links.join('|') !== (editingPost?.links.join('|') ?? '') ||
     media.length !== (editingPost?.media.length ?? 0);
 
   useEffect(() => {
@@ -175,6 +186,17 @@ function ComposerDialogInner({
       setDiscardOpen(true);
     } else {
       closeComposer();
+    }
+  };
+
+  const handleToggleLinksToolbar = () => {
+    if (!showLinks) {
+      setShowLinks(true);
+      if (links.length === 0) {
+        setLinks(['']);
+      }
+    } else {
+      setShowLinks(false);
     }
   };
 
@@ -231,19 +253,32 @@ function ComposerDialogInner({
     setMedia((prev) => [...prev, ...added]);
   };
 
-  const addFreeTag = (raw: string) => {
+  const toggleManualProdi = (prodi: ProdiTag) => {
+    if (autoProdiTags.includes(prodi)) return;
+    setManualProdiTags((prev) =>
+      prev.includes(prodi) ? prev.filter((p) => p !== prodi) : [...prev, prodi]
+    );
+  };
+
+  const addTagFromInput = (raw: string) => {
     setTagError('');
     const clean = raw.trim().toLowerCase().replace(/^#/, '');
     if (!clean) return;
-    if (PRODI_CODE_SET.has(clean)) {
-      setTagError(UI_STRINGS.composer.prodiTagRejected);
+
+    const prodiMatch = normalizeProdiTag(clean);
+    if (prodiMatch) {
+      if (!autoProdiTags.includes(prodiMatch) && !manualProdiTags.includes(prodiMatch)) {
+        setManualProdiTags((prev) => [...prev, prodiMatch]);
+      }
+      setTagInput('');
       return;
     }
+
     if (!/^[a-z0-9_]{1,24}$/.test(clean)) {
       setTagError('Tag hanya boleh huruf kecil, angka, dan _ (maks 24 karakter)');
       return;
     }
-    if (freeTags.includes(clean) || freeTags.length >= maxFreeTags) return;
+    if (freeTags.includes(clean) || freeTags.length >= LIMITS.tagsMax) return;
     setFreeTags((prev) => [...prev, clean]);
     setTagInput('');
   };
@@ -260,7 +295,7 @@ function ComposerDialogInner({
     setDescription(draft.description);
     const safeFreeTags = draft.tags
       .filter((t) => !PRODI_CODE_SET.has(t.toLowerCase()))
-      .slice(0, maxFreeTags);
+      .slice(0, LIMITS.tagsMax);
     setFreeTags(safeFreeTags);
     if (safeFreeTags.length > 0) setShowTags(true);
   };
@@ -295,13 +330,14 @@ function ComposerDialogInner({
     }
   };
 
+  // Validate non-empty links, or any link row that has text
+  const linksForValidation = links.map((l) => l.trim()).filter((l) => l.length > 0);
   const validation = postSchema.safeParse({
     title,
     description,
     tags: allTags,
     mediaKinds: media.map((m) => m.resourceType),
-    repoUrl: repoUrl.trim() || undefined,
-    projectUrl: projectUrl.trim() || undefined,
+    links: linksForValidation,
   });
 
   const handleSubmit = (e: FormEvent) => {
@@ -315,9 +351,9 @@ function ComposerDialogInner({
     const payload = {
       title: title.trim(),
       description: description.trim(),
-      tags: allTags,
-      repoUrl: repoUrl.trim() || undefined,
-      projectUrl: projectUrl.trim() || undefined,
+      freeTags,
+      manualProdiTags,
+      links: validation.data.links,
       collaboratorIds,
       media,
     };
@@ -348,7 +384,7 @@ function ComposerDialogInner({
           onClick={(e) => e.stopPropagation()}
           className="flex h-[100dvh] w-full flex-col bg-[var(--surface)] shadow-[var(--shadow)] min-[720px]:h-auto min-[720px]:max-h-[90dvh] min-[720px]:max-w-[560px] min-[720px]:rounded-[16px] min-[720px]:border min-[720px]:border-[var(--line)]"
         >
-          {/* Top row: 56px on phones with X left and Posting right */}
+          {/* Top row */}
           <div className="flex h-[56px] shrink-0 items-center justify-between px-4 min-[720px]:h-auto min-[720px]:pt-3">
             <Button
               variant="ghost"
@@ -478,45 +514,83 @@ function ComposerDialogInner({
                 </div>
               )}
 
-              {/* 5. Optional toggled inputs */}
-              {showRepo && (
-                <div className="space-y-1.5">
-                  <input
-                    type="url"
-                    placeholder={UI_STRINGS.composer.repoPlaceholder}
-                    aria-label={UI_STRINGS.composer.repoAria}
-                    value={repoUrl}
-                    onChange={(e) => setRepoUrl(e.target.value)}
-                    className="h-[40px] w-full rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3 text-[14px] text-[var(--text)] placeholder:text-[var(--muted)]"
-                  />
-                  {repoUrl.trim() && <LinkCard kind="repo" url={repoUrl.trim()} />}
+              {/* 5. Unified links (0 to 3) */}
+              {showLinks && (
+                <div className="space-y-2 rounded-[12px] border border-[var(--line)] bg-[var(--bg)] p-3">
+                  {links.map((url, idx) => {
+                    const trimmed = url.trim();
+                    const isValidPreview = trimmed.length > 0 && isValidHttpUrl(trimmed);
+                    return (
+                      <div key={idx} className="space-y-1.5">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="url"
+                            maxLength={300}
+                            placeholder={UI_STRINGS.composer.linkPlaceholder}
+                            aria-label={`${UI_STRINGS.composer.linksAria} ${idx + 1}`}
+                            value={url}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setLinks((prev) => prev.map((item, i) => (i === idx ? val : item)));
+                            }}
+                            className="h-[40px] flex-1 rounded-[12px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--text)] placeholder:text-[var(--muted)]"
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="iconSm"
+                            aria-label={UI_STRINGS.composer.removeLinkAria}
+                            onClick={() =>
+                              setLinks((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        {isValidPreview && <LinkCard url={trimmed} />}
+                      </div>
+                    );
+                  })}
+
+                  {links.length < LIMITS.maxLinks && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setLinks((prev) => [...prev, ''])}
+                    >
+                      {UI_STRINGS.composer.addLinkBtn}
+                    </Button>
+                  )}
                 </div>
               )}
 
-              {showProject && (
-                <div className="space-y-1.5">
-                  <input
-                    type="url"
-                    placeholder={UI_STRINGS.composer.projectPlaceholder}
-                    aria-label={UI_STRINGS.composer.projectAria}
-                    value={projectUrl}
-                    onChange={(e) => setProjectUrl(e.target.value)}
-                    className="h-[40px] w-full rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3 text-[14px] text-[var(--text)] placeholder:text-[var(--muted)]"
-                  />
-                  {projectUrl.trim() && <LinkCard kind="project" url={projectUrl.trim()} />}
-                </div>
-              )}
-
-              {/* Tags: locked prodi chip + free hashtags */}
-              {(showTags || lockedProdiTag) && (
+              {/* Automatic locked prodi chips + manual prodi picker + free hashtags */}
+              {(autoProdiTags.length > 0 || manualProdiTags.length > 0 || showTags) && (
                 <div className="space-y-2 rounded-[12px] border border-[var(--line)] bg-[var(--bg)] p-3">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    fix this later
-                    {lockedProdiTag && (
-                      <Badge variant="hi" icon={<Lock className="h-3 w-3" />}>
-                        {formatTag(lockedProdiTag)}
+                    {autoProdiTags.map((prodi) => (
+                      <Badge
+                        key={prodi}
+                        variant="hi"
+                        icon={<Lock className="h-3 w-3" />}
+                        title={UI_STRINGS.composer.prodiTagLockedHint}
+                      >
+                        {formatTag(prodi)}
                       </Badge>
-                    )}
+                    ))}
+                    {manualProdiTags
+                      .filter((prodi) => !autoProdiTags.includes(prodi))
+                      .map((prodi) => (
+                        <button
+                          key={prodi}
+                          type="button"
+                          onClick={() => toggleManualProdi(prodi)}
+                          className="cursor-pointer rounded-full"
+                        >
+                          <Badge variant="hi">{formatTag(prodi)} ×</Badge>
+                        </button>
+                      ))}
                     {freeTags.map((t) => (
                       <button
                         key={t}
@@ -528,46 +602,71 @@ function ComposerDialogInner({
                       </button>
                     ))}
                   </div>
-                  {lockedProdiTag && (
+
+                  {autoProdiTags.length > 0 && (
                     <p className="text-[12px] text-[var(--muted)]">
                       {UI_STRINGS.composer.prodiTagLockedHint}
                     </p>
                   )}
+
                   {showTags && (
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        placeholder={UI_STRINGS.composer.tagsPlaceholder}
-                        value={tagInput}
-                        onChange={(e) => setTagInput(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            addFreeTag(tagInput);
-                          }
-                        }}
-                        className="h-[36px] flex-1 rounded-[12px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--text)]"
-                      />
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        aria-label={UI_STRINGS.composer.addTagAria}
-                        onClick={() => addFreeTag(tagInput)}
-                      >
-                        +
-                      </Button>
-                    </div>
+                    <>
+                      <div className="space-y-1 pt-1">
+                        <span className="text-[12px] font-medium text-[var(--muted)]">
+                          {UI_STRINGS.composer.manualProdiLabel}
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {PRODI_TAGS.map((prodi) => {
+                            const isAuto = autoProdiTags.includes(prodi);
+                            const isManual = manualProdiTags.includes(prodi);
+                            return (
+                              <TagChip
+                                key={prodi}
+                                tag={prodi}
+                                selected={isAuto || isManual}
+                                onClick={isAuto ? undefined : () => toggleManualProdi(prodi)}
+                              />
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="flex gap-2 pt-1">
+                        <input
+                          type="text"
+                          placeholder={UI_STRINGS.composer.tagsPlaceholder}
+                          value={tagInput}
+                          onChange={(e) => setTagInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              addTagFromInput(tagInput);
+                            }
+                          }}
+                          className="h-[36px] flex-1 rounded-[12px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--text)]"
+                        />
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          aria-label={UI_STRINGS.composer.addTagAria}
+                          onClick={() => addTagFromInput(tagInput)}
+                        >
+                          +
+                        </Button>
+                      </div>
+                    </>
                   )}
+
                   {tagError && (
                     <p role="alert" className="text-[13px] text-[var(--text)]">
                       {tagError}
                     </p>
                   )}
                 </div>
-              )
-              }
+              )}
 
+              {/* Collaborator picker */}
               {showCollab && (
                 <div className="space-y-2 rounded-[12px] border border-[var(--line)] bg-[var(--bg)] p-3">
                   <input
@@ -577,25 +676,62 @@ function ComposerDialogInner({
                     onChange={(e) => setCollabQuery(e.target.value)}
                     className="h-[36px] w-full rounded-[12px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--text)]"
                   />
-                  <div className="flex flex-wrap gap-1.5">
-                    {internalCandidates.map((candidate) => {
-                      const selected = collaboratorIds.includes(candidate._id);
-                      return (
-                        <TagChip
-                          key={candidate._id}
-                          tag={candidate.name}
-                          raw
-                          selected={selected}
-                          onClick={() =>
-                            setCollaboratorIds((prev) =>
-                              selected
-                                ? prev.filter((id) => id !== candidate._id)
-                                : [...prev, candidate._id]
-                            )
-                          }
-                        />
-                      );
-                    })}
+
+                  {selectedCollaborators.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedCollaborators.map((c) => {
+                        const cProdi = prodiFromNpm(c.npm);
+                        return (
+                          <button
+                            key={c._id}
+                            type="button"
+                            onClick={() =>
+                              setCollaboratorIds((prev) => prev.filter((id) => id !== c._id))
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hi)] bg-[var(--soft)] py-1 pl-1 pr-2.5 text-[13px] font-semibold text-[var(--text)] cursor-pointer"
+                          >
+                            <UserAvatar name={c.name} avatarUrl={c.avatarUrl} size="sm" />
+                            <span>{c.name}</span>
+                            {cProdi && (
+                              <span className="text-[var(--muted)]">{formatTag(cProdi)}</span>
+                            )}
+                            <span aria-hidden="true">×</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <div className="flex flex-col gap-1">
+                    {internalCandidates
+                      .filter((c) => !collaboratorIds.includes(c._id))
+                      .map((candidate) => {
+                        const cProdi = prodiFromNpm(candidate.npm);
+                        return (
+                          <button
+                            key={candidate._id}
+                            type="button"
+                            onClick={() =>
+                              setCollaboratorIds((prev) => [...prev, candidate._id])
+                            }
+                            className="flex items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-left hover:bg-[var(--soft)] cursor-pointer"
+                          >
+                            <UserAvatar
+                              name={candidate.name}
+                              avatarUrl={candidate.avatarUrl}
+                              size="sm"
+                            />
+                            <span className="truncate text-[14px] font-semibold text-[var(--text)]">
+                              {candidate.name}
+                            </span>
+                            {cProdi && (
+                              <span className="text-[13px] text-[var(--muted)]">
+                                {formatTag(cProdi)}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
                   </div>
                 </div>
               )}
@@ -633,7 +769,7 @@ function ComposerDialogInner({
             className="hidden"
           />
 
-          {/* Toolbar row docked at bottom on phones */}
+          {/* Toolbar row: 5 buttons (paperclip, link, hash, user-plus, sparkles) */}
           <div className="flex shrink-0 items-center gap-0.5 border-t border-[var(--line)] px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] min-[720px]:pb-2.5">
             {!isEditMode && (
               <Button
@@ -651,18 +787,8 @@ function ComposerDialogInner({
               type="button"
               variant="ghost"
               size="iconSm"
-              aria-label={UI_STRINGS.composer.repoAria}
-              onClick={() => setShowRepo((prev) => !prev)}
-              className="text-[var(--hi)]"
-            >
-              <GitBranch className="h-5 w-5" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="iconSm"
-              aria-label={UI_STRINGS.composer.projectAria}
-              onClick={() => setShowProject((prev) => !prev)}
+              aria-label={UI_STRINGS.composer.linksAria}
+              onClick={handleToggleLinksToolbar}
               className="text-[var(--hi)]"
             >
               <LinkIcon className="h-5 w-5" />
