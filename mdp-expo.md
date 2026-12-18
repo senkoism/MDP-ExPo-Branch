@@ -41,6 +41,7 @@ Scale: small student project. **Prefer simple, readable code over clever or scal
 ### Dependency rule
 - **Client allowed by default:** `react`, `react-dom`, `react-router-dom`, `axios`, `@tanstack/react-query` (optional), `tailwindcss`, shadcn/ui and its own dependencies (`lucide-react`, `class-variance-authority`, `clsx`, `tailwind-merge`), `zod` (optional, for forms). **TypeScript tooling (dev):** `typescript`, `@types/react`, `@types/react-dom`, `@types/node`, `typescript-eslint`.
 - **Server allowed by default:** `express`, `mongoose`, `zod`, `jsonwebtoken`, `bcrypt`, `multer`, `cloudinary`, `nodemailer`, `cors`, `helmet`, `express-rate-limit`, `dotenv`, `nodemon` (dev).
+- **Server dev tooling:** `oxlint` (same linter as the client). No HTTP client package on the server: use Node's built-in `fetch` for Gemini and GitHub, and Cloudinary's `upload_stream` with Multer memory storage (no extra storage package).
 - **Fonts and icons:** fonts come from a Google Fonts link in `client/index.html` (Bricolage Grotesque, DM Sans). Icons come from `lucide-react` only. No other icon or font library.
 - **Do not add any other package without asking.** If you think you need one, state which one and why, then wait for approval.
 
@@ -495,6 +496,19 @@ Base path `/api`. Response shape: `{ success, data?, message? }`. All errors go 
 
 **Route order:** declare `/posts/search` before `/posts/:id`, and `/users/search` before `/users/:id`.
 
+### API contract details (fixed)
+- **IDs:** JSON uses `_id` (Mongoose default) so the client types match.
+- **Auth transport:** `Authorization: Bearer <jwt>`. `POST /auth/register` creates an unverified user and sends an OTP; it does not return a token. `POST /auth/verify-otp` returns `{ token, user }` (the user is logged in after verifying). `POST /auth/login` returns `{ token, user }` and rejects unverified users with 403. `GET /auth/me` returns `{ user }`. Register with an email that belongs to an existing unverified user re-sends the OTP instead of failing.
+- **Person shape** (used everywhere a user is embedded): `{ _id, name, avatarUrl, prodi }`. This replaces the `{ id, ... }` shorthand used earlier in "Post responses".
+- **Post response:** `{ _id, author: Person, type, title, description, tags, manualProdiTags, media, links, collaborators: Person[], likeCount, commentCount, shareCount, likedByMe, savedByMe, createdAt, updatedAt }`.
+- **Comment response:** `{ _id, post, author: Person, text, createdAt, updatedAt }`.
+- **Notification response:** `{ _id, actor: Person, type, post: { _id, title }, isRead, createdAt, updatedAt }`.
+- **Errors:** `{ success: false, message }`, with a `details` array for validation errors (Zod issues mapped to `{ path, message }`). Status codes: 400 validation, 401 not logged in, 403 wrong role or not owner, 404 not found, 409 conflict (duplicate email/NPM), 429 rate limit, 500 unexpected.
+- **`POST /posts` and `PATCH /posts/:id` (multipart/form-data):** text fields `title`, `description`; JSON-string fields `freeTags` (string[]), `manualProdiTags` (string[]), `links` (string[]), `collaborators` (user id string[]); file field `media` (repeatable). `PATCH` ignores `media` (locked) and re-derives `type` from `links`.
+- **`PATCH /users/me` (multipart):** text fields `name`, `bio`; optional file field `avatar` (JPG/PNG/WebP, 5 MB). Old Cloudinary avatar is deleted when replaced.
+- **Notifications:** never notify a user about their own action (own like, own comment, tagging yourself). Liking creates one notification per (actor, post) and unliking does not delete it or create a new one on re-like.
+- **Share:** `POST /posts/:id/share` increments `shareCount` and returns the new count.
+
 ---
 
 ## 7. Architecture and conventions
@@ -520,14 +534,18 @@ mdp-expo/
 │       ├── vite-env.d.ts          # typing for import.meta.env (VITE_API_URL)
 │       └── main.tsx
 ├── server/                        # Express
+│   ├── .oxlintrc.json
+│   ├── scripts/
+│   │   └── seed.js                # npm run seed (Student roster)
 │   └── src/
 │       ├── config/                # env.js, db.js, cloudinary.js, mailer.js
-│       ├── models/                # User, Post, Comment, Notification
+│       ├── models/                # User, Student, Post, Comment, Notification
 │       ├── routes/                # auth, posts, comments, users, notifications
 │       ├── controllers/           # thin: parse request, call service, send response
 │       ├── services/              # otp, github, gemini, notification, upload
 │       ├── middleware/            # requireAuth, optionalAuth, requireRole, validate, upload, errorHandler
 │       ├── validators/            # Zod schemas
+│       ├── lib/                   # small helpers: prodi.js (prodiFromNpm, PRODI_BY_CODE), postType.js (derivePostType), pagination, regex escape
 │       ├── app.js
 │       └── server.js
 ├── design/
@@ -584,6 +602,8 @@ cd server
 npm install                    # install dependencies
 npm run dev                    # start API with nodemon
 npm start                      # start API (production)
+npm run seed                   # seed the dummy Student roster (idempotent)
+npm run lint                   # must pass with no errors
 
 # client
 cd client
@@ -629,6 +649,9 @@ npm run preview                # preview production build
 | **Campus info** | Links and handles come from the owner: mdp.ac.id, simponi.mdp.ac.id, spon.mdp.ac.id, email kuliah@mdp.ac.id, Facebook MDPUniversity, Instagram universitasmdp, YouTube MDPTVindonesia. SPON has no spelled-out name on screen (not known). Ask the owner before adding any other fact about the campus. The card is part of the RightRail, so it shows on Beranda, Post Detail, and Profile at 940px and wider. |
 | **Phone composer** | Full-screen like X (Posting at the top right, toolbar docked at the bottom). Entry point: the `+` in the `MobileHeader`. No floating button. Ask the owner if one is also wanted. |
 | **TypeScript** | **Client uses TypeScript (strict).** Server stays plain JavaScript. If the owner wants the server in TypeScript too, ask first and migrate as a separate task. |
+| **JWT** | Bearer header, expires per `JWT_EXPIRES_IN`. No refresh tokens, no cookies. |
+| **Student roster seed** | `npm run seed` upserts the 8 dummy students from the client's `mockStudents`. Real source is still ASK OWNER. |
+| **Dev OTP** | When `NODE_ENV !== 'production'` and SMTP is not configured, log the OTP to the server console instead of failing. Never in production. |
 
 If a decision here changes, the team updates this table. **Do not silently deviate.**
 
@@ -646,6 +669,8 @@ If a decision here changes, the team updates this table. **Do not silently devia
 8. **Phase 8: Polish and deploy.** Loading/empty/error states, responsiveness, bug fixes, optional extras, manual testing, deploy to Vercel + Railway/Render + Atlas.
 
 Do not start a later phase before the earlier one runs without errors.
+
+Server-side and client-side work of a phase may be done in separate tasks. A server task must not touch `client/`, and a client task must not touch `server/`.
 
 ---
 
