@@ -40,6 +40,7 @@ Scale: small student project. **Prefer simple, readable code over clever or scal
 
 ### Dependency rule
 - **Client allowed by default:** `react`, `react-dom`, `react-router-dom`, `axios`, `@tanstack/react-query` (optional), `tailwindcss`, shadcn/ui and its own dependencies (`lucide-react`, `class-variance-authority`, `clsx`, `tailwind-merge`), `zod` (optional, for forms). **TypeScript tooling (dev):** `typescript`, `@types/react`, `@types/react-dom`, `@types/node`, `typescript-eslint`.
+- Tambahkan `react-easy-crop` (hanya untuk crop avatar).
 - **Server allowed by default:** `express`, `mongoose`, `zod`, `jsonwebtoken`, `bcrypt`, `multer`, `cloudinary`, `nodemailer`, `cors`, `helmet`, `express-rate-limit`, `dotenv`.
 - **Server dev tooling:** `typescript`, `tsx`, `@types/node`, `@types/express`, `@types/cors`, `@types/jsonwebtoken`, `@types/bcrypt`, `@types/multer`, `@types/nodemailer`, and `oxlint` (same linter as the client). No HTTP client package on the server: use Node's built-in `fetch` for Gemini and GitHub, and Cloudinary's `upload_stream` with Multer memory storage (no extra storage package).
 - **Fonts and icons:** fonts come from a Google Fonts link in `client/index.html` (Bricolage Grotesque, DM Sans). Icons come from `lucide-react` only. No other icon or font library.
@@ -66,7 +67,7 @@ Scale: small student project. **Prefer simple, readable code over clever or scal
 | F10 | **AI draft (Gemini)** | Internal users click the AI button in the Composer, describe their project in a few sentences (the context), and the AI writes a **draft** (title, description, tags) into the form. The student reviews and edits it and **posts it themselves**. The AI never posts, saves, or edits a post by itself, and never attaches files or links. Fails gracefully if Gemini is down. |
 | F11 | **Collaboration** | Owner can tag **internal** users as collaborators on a post (picker searches internal users). Collaborators appear on Post Detail and in the **Collaboration tab** of their profile, and receive a notification. Plus GitHub repo info on Post Detail (see F5). |
 | F12 | **Pin a post** | An owner can pin **exactly 1** of their own posts to their profile. The pinned post shows first in the Posts tab with a "Disematkan" label. Pinning another post asks for confirmation and replaces the old pin. Owner can unpin. Deleting the pinned post clears the pin. |
-| F13 | **Settings** | `/settings` (logged-in users) with two tabs: **Profil** (edit name, bio, avatar; the prodi is shown read-only because it comes from the NPM) and **Akun** (email and role shown read-only, Logout button). Nothing else. |
+| F13 | **Settings** | `/settings` (logged-in users) with two tabs: **Profil** (edit name, bio, avatar; the prodi is shown read-only because it comes from the NPM) and **Akun** (email and role shown read-only, Logout button). Avatar dipotong sebelum disimpan: rasio 1:1, pratinjau bulat, zoom 1 sampai 3. Nothing else. |
 | F14 | **Campus info card** | The `RightRail` shows a `CampusCard` below "Jelajahi prodi" with fixed links (mdp.ac.id, simponi.mdp.ac.id, spon.mdp.ac.id), the campus email, and the Facebook, Instagram, and YouTube handles. Static data from constants, links open in a new tab. |
 
 ### Prodi tags (fixed)
@@ -331,7 +332,7 @@ Sizes: page title `clamp(36px, 6vw, 60px)`, section title `26px`, card title `20
 - **Mobile:** `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">` and respect `env(safe-area-inset-top/bottom)`.
 
 #### Icons
-Use **Lucide** (`lucide-react`), `20px`, stroke width `2`. Icons used in the kit: `layers` (brand mark), `house`, `compass`/`search`, `bookmark`, `user`, `heart`, `message-circle`, `share-2`, `bell`, `plus`, `check`, `download`, `settings`, `mail`, `star`, `moon`, `sun`, `arrow-right`. Post type fallback icons (derived, not in the kit): `app` → `app-window`, `photo` → `image`, `video` → `video`, `paper` → `file-text`. Other derived icons: `arrow-left`, `x`, `ellipsis`, `pin`, `paperclip`, `git-branch` (repo), `link` (project), `external-link`, `hash`, `user-plus`, `sparkles` (AI), `play`, `images`, `layout-list`, `users`, `calendar`, `check-check`, `lock`, `globe`, `mail`. **Do not use brand icons** (no GitHub/Instagram/X logos). If a Lucide name does not exist in the installed version, pick the closest icon and report it. Icon-only buttons must have an `aria-label`.
+Use **Lucide** (`lucide-react`), `20px`, stroke width `2`. Icons used in the kit: `layers` (brand mark), `house`, `compass`/`search`, `bookmark`, `user`, `heart`, `message-circle`, `share-2`, `bell`, `plus`, `check`, `download`, `settings`, `mail`, `star`, `moon`, `sun`, `arrow-right`. Post type fallback icons (derived, not in the kit): `app` → `app-window`, `photo` → `image`, `video` → `video`, `paper` → `file-text`. Other derived icons: `arrow-left`, `x`, `ellipsis`, `pin`, `paperclip`, `git-branch` (repo), `link` (project), `external-link`, `hash`, `user-plus`, `sparkles` (AI), `play`, `images`, `layout-list`, `users`, `calendar`, `check-check`, `lock`, `globe`, `mail`, `zoom-in`, `zoom-out`. **Do not use brand icons** (no GitHub/Instagram/X logos). If a Lucide name does not exist in the installed version, pick the closest icon and report it. Icon-only buttons must have an `aria-label`.
 
 #### Components (build once, reuse everywhere)
 
@@ -364,6 +365,7 @@ Use **Lucide** (`lucide-react`), `20px`, stroke width `2`. Icons used in the kit
 | **Toast** | `components/ui/toast.tsx` | Fixed bottom center (24px above the safe area), background `--text`, text `--bg`, radius 12px, check icon, `role="status"`, hides after about 2s. Use for success messages ("Changes saved", "Link copied"). |
 | **ThemeToggle** (optional, last) | `components/ThemeToggle.tsx` | Ghost icon button, moon in light and sun in dark. Sets `data-theme` on `<html>` and saves `mdp-theme`. Wrap storage access in try/catch. |
 | **EmptyState** (derived) | `components/EmptyState.tsx` | Centered Lucide icon, title (Bricolage), muted helper text, optional primary `Button`. Built only from kit tokens. |
+| **AvatarCropDialog** | `components/AvatarCropDialog.tsx` | Dialog maks 480px, radius 16px, surface; layar penuh di bawah 720px. Atas: `arrow-left` (`aria-label` "Kembali") + "Edit foto". Area crop 360px (di HP mengisi sisa layar): `cropShape="round"`, `aspect={1}`, `showGrid={false}`. Slider zoom 1 sampai 3 di antara ikon `zoom-out` dan `zoom-in`. Scroll di area crop juga zoom (slider ikut bergerak, halaman tidak ikut scroll). Tombol "Batal" (outline) dan "Terapkan" (primary). Esc = Batal. Tanpa animasi scale. |
 
 **Not in the kit** (dialog, dropdown menu, textarea, select, file upload, comment item, skeleton, pagination/load more): use the matching shadcn/ui component, style it only with the tokens above, and keep the same radii, borders, focus ring, and fonts. Do not introduce new colors.
 
@@ -428,6 +430,14 @@ Modeled on the X composer. shadcn `Dialog`, full-screen on phones.
 - `PageHeader` "Pengaturan" (on phones the optional `ThemeToggle` is its right-side action) + `Tabs`: **Profil** and **Akun**.
 - **Profil:** avatar upload, name, bio (max 200), and the **prodi shown read-only** (a non-editable field with a `Badge soft` such as `#SI` and the hint "Program studi mengikuti NPM"). The prodi can **never** be edited. External users see no prodi row. `Button primary` "Simpan". Toast "Perubahan disimpan". A new avatar changes **everywhere at once** (see "Single source of truth" in §6).
 - **Akun:** email, role (Internal/Eksternal), and for internal users the **NPM**, all read-only, and an outline `Button` "Keluar" (log out, clear token, go to Home). No other options.
+
+**Crop foto profil**
+1. Pengguna memilih JPG, PNG, atau WebP, lalu dialog terbuka.
+2. **Terapkan:** potong dengan canvas menjadi File PNG 512x512 dan perbarui pratinjau. Belum diunggah.
+3. **Batal:** avatar tidak berubah.
+4. **Simpan:** unggah lewat `PATCH /users/me` (field `avatar`).
+- Input "URL avatar" dihapus.
+- Object URL yang tidak dipakai harus di-revoke.
 
 ### Accessibility (from the kit)
 - Toggle buttons use `aria-pressed`. Current nav item uses `aria-current="page"`. Toast uses `role="status"`. Tabs use `role="tablist"`.
@@ -736,6 +746,12 @@ Server-side and client-side work of a phase may be done in separate tasks. A ser
 - [ ] Phone: the Composer is full-screen with "Posting" at the top right and the toolbar above the keyboard
 - [ ] Phone: the Notifications title and "Tandai semua dibaca" never overlap, down to 320px wide
 - [ ] Production deployment works with env vars set
+- [ ] Pilih foto, geser dan zoom, "Terapkan": pratinjau sesuai area lingkaran
+- [ ] Scroll di area crop memperbesar dan memperkecil, slider ikut bergerak
+- [ ] "Batal" dan Esc tidak mengubah avatar
+- [ ] Memilih file yang sama dua kali tetap membuka dialog
+- [ ] Setelah "Simpan", avatar baru tampil di semua tempat
+- [ ] Geser dan cubit (zoom) berfungsi di HP, tema terang dan gelap terbaca
 
 ---
 

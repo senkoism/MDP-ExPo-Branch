@@ -115,15 +115,15 @@ export const registerSchema = z
   .superRefine((data, ctx) => {
     if (isInternalEmail(data.email)) {
       const npm = data.npm?.trim() ?? '';
-        if (!/^\d{10}$/.test(npm)) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ['npm'],
-            message: 'NPM harus 10 digit angka',
-          });
-        }
+      if (!/^\d{10}$/.test(npm)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['npm'],
+          message: 'NPM harus 10 digit angka',
+        });
       }
-    });
+    }
+  });
 
 export const verifyOtpSchema = z.object({
   otp: z.string().trim().regex(/^\d{6}$/, 'Kode OTP harus 6 digit angka'),
@@ -136,12 +136,4 @@ export const settingsProfileSchema = z.object({
     .min(1, 'Nama wajib diisi')
     .max(LIMITS.nameMax, `Nama maksimal ${LIMITS.nameMax} karakter`),
   bio: z.string().trim().max(LIMITS.bioMax, `Bio maksimal ${LIMITS.bioMax} karakter`),
-  avatarUrl: z
-    .string()
-    .trim()
-    .optional()
-    .refine(
-      (v) => !v || v.startsWith('blob:') || isValidHttpUrl(v),
-      'URL avatar harus berupa tautan http/https yang valid'
-    ),
 });

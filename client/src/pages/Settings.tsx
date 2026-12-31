@@ -1,6 +1,7 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { getApiErrorMessage } from '../api/client';
+import { AvatarCropDialog } from '../components/AvatarCropDialog';
 import { PageHeader } from '../components/PageHeader';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { UserAvatar } from '../components/UserAvatar';
@@ -33,8 +34,25 @@ export function Settings() {
   const [bio, setBio] = useState(user?.bio ?? '');
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl ?? '');
   const [avatarFile, setAvatarFile] = useState<File | undefined>(undefined);
+  const [cropSourceUrl, setCropSourceUrl] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (cropSourceUrl) {
+        URL.revokeObjectURL(cropSourceUrl);
+      }
+    };
+  }, [cropSourceUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (avatarUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(avatarUrl);
+      }
+    };
+  }, [avatarUrl]);
 
   if (!user) {
     return <Navigate to="/login" replace />;
@@ -46,45 +64,62 @@ export function Settings() {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    if (cropSourceUrl) {
+      URL.revokeObjectURL(cropSourceUrl);
+    }
+    setCropSourceUrl(URL.createObjectURL(file));
+  };
+
+  const handleCropCancel = () => {
+    if (cropSourceUrl) {
+      URL.revokeObjectURL(cropSourceUrl);
+    }
+    setCropSourceUrl(null);
+  };
+
+  const handleCropApply = (croppedFile: File) => {
+    if (cropSourceUrl) {
+      URL.revokeObjectURL(cropSourceUrl);
+    }
+    setCropSourceUrl(null);
     if (avatarUrl.startsWith('blob:') && avatarUrl !== user.avatarUrl) {
       URL.revokeObjectURL(avatarUrl);
     }
-    setAvatarFile(file);
-    setAvatarUrl(URL.createObjectURL(file));
+    setAvatarFile(croppedFile);
+    setAvatarUrl(URL.createObjectURL(croppedFile));
   };
 
-    const handleSave = async (e: FormEvent) => {
-      e.preventDefault();
-      setError('');
+  const handleSave = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
 
-      const parsed = settingsProfileSchema.safeParse({
-        name,
-        bio,
-        avatarUrl: avatarUrl.trim() || undefined,
+    const parsed = settingsProfileSchema.safeParse({
+      name,
+      bio,
+    });
+
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? 'Periksa kembali input Anda');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await updateProfile({
+        name: parsed.data.name,
+        bio: parsed.data.bio,
+        avatarFile,
       });
+      setAvatarFile(undefined);
+      showToast(UI_STRINGS.settings.savedToast);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Gagal menyimpan profil'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-      if (!parsed.success) {
-        setError(parsed.error.issues[0]?.message ?? 'Periksa kembali input Anda');
-        return;
-      }
-
-      setSubmitting(true);
-      try {
-        await updateProfile({
-          name: parsed.data.name,
-          bio: parsed.data.bio,
-          avatarFile,
-        });
-        setAvatarFile(undefined);
-        showToast(UI_STRINGS.settings.savedToast);
-      } catch (err) {
-        setError(getApiErrorMessage(err, 'Gagal menyimpan profil'));
-      } finally {
-        setSubmitting(false);
-      }
-    };
-
-    return (
+  return (
       <section className="mx-auto min-h-[calc(100dvh-56px)] max-w-[600px] -mx-5 min-[720px]:mx-auto min-[720px]:min-h-dvh min-[720px]:border-x min-[720px]:border-[var(--line)]">
         <PageHeader
           title={UI_STRINGS.settings.title}
@@ -128,13 +163,6 @@ export function Settings() {
                     {UI_STRINGS.settings.avatarUploadBtn}
                   </Button>
                 </div>
-                <Input
-                  id="settings-avatar"
-                  type="url"
-                  placeholder={UI_STRINGS.settings.avatarUrlPlaceholder}
-                  value={avatarUrl}
-                  onChange={(e) => setAvatarUrl(e.target.value)}
-                />
               </div>
 
               <Input
@@ -229,6 +257,12 @@ export function Settings() {
             </div>
           )}
         </div>
-      </section >
+        <AvatarCropDialog
+        open={cropSourceUrl !== null}
+        imageSrc={cropSourceUrl}
+        onCancel={handleCropCancel}
+        onApply={handleCropApply}
+      />
+    </section >
     );
-  }
+}
