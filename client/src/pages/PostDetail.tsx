@@ -252,263 +252,263 @@ export function PostDetail() {
 
           {/* Expanded post */}
           <article className="border-b border-[var(--line)] px-5 py-4">
-                <div className="flex items-center gap-3">
-                  <Link
-                    to={`/profile/${post.authorId}`}
-                    className="flex min-w-0 items-center gap-3 hover:underline"
+            <div className="flex items-center gap-3">
+              <Link
+                to={`/profile/${post.authorId}`}
+                className="flex min-w-0 items-center gap-3 hover:underline"
+              >
+                <UserAvatar name={authorName} avatarUrl={author?.avatarUrl} size="md" />
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-[var(--text)]">{authorName}</p>
+                  {author?.prodi && (
+                    <p className="text-[14px] text-[var(--muted)]">{formatTag(author.prodi)}</p>
+                  )}
+                </div>
+              </Link>
+
+              <div ref={postMenuRef} className="relative ml-auto">
+                <button
+                  type="button"
+                  aria-label={UI_STRINGS.post.menuLabel}
+                  aria-expanded={postMenuOpen}
+                  onClick={() => setPostMenuOpen((prev) => !prev)}
+                  className="-mr-2 grid h-11 w-11 place-items-center rounded-[12px] text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--text)] cursor-pointer"
+                >
+                  <Ellipsis className="h-4 w-4" />
+                </button>
+
+                {postMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-11 z-20 flex min-w-[168px] flex-col gap-0 rounded-[12px] border border-[var(--line)] bg-[var(--surface)] p-1 shadow-[var(--shadow)]"
                   >
-                    <UserAvatar name={authorName} avatarUrl={author?.avatarUrl} size="md" />
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-[var(--text)]">{authorName}</p>
-                      {author?.prodi && (
-                        <p className="text-[14px] text-[var(--muted)]">{formatTag(author.prodi)}</p>
-                      )}
-                    </div>
-                  </Link>
-
-                  <div ref={postMenuRef} className="relative ml-auto">
-                    <button
-                      type="button"
-                      aria-label={UI_STRINGS.post.menuLabel}
-                      aria-expanded={postMenuOpen}
-                      onClick={() => setPostMenuOpen((prev) => !prev)}
-                      className="grid h-8 w-8 place-items-center rounded-[12px] text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--text)] cursor-pointer"
-                    >
-                      <Ellipsis className="h-4 w-4" />
-                    </button>
-
-                    {postMenuOpen && (
-                      <div
-                        role="menu"
-                        className="absolute right-0 top-9 z-20 min-w-[168px] rounded-[12px] border border-[var(--line)] bg-[var(--surface)] p-1 shadow-[var(--shadow)]"
-                      >
-                        {user?._id === post.authorId ? (
-                          <>
-                            <button
-                              type="button"
-                              role="menuitem"
-                              onClick={() => {
-                                setPostMenuOpen(false);
-                                openEditComposer(post);
-                              }}
-                              className="flex w-full items-center rounded-[8px] px-3 py-2 text-left text-[14px] font-medium text-[var(--text)] hover:bg-[var(--soft)] cursor-pointer"
-                            >
-                              {UI_STRINGS.post.edit}
-                            </button>
-                            {viewRole === 'internal' && (
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  setPostMenuOpen(false);
-                                  if (user?.pinnedPost === post._id) {
-                                    void unpinPost(post._id).then(() =>
-                                      showToast(UI_STRINGS.post.unpinnedToast)
-                                    );
-                                    return;
-                                  }
-                                  if (user?.pinnedPost) {
-                                    setPinPostOpen(true);
-                                    return;
-                                  }
-                                  void pinPost(post._id).then(() =>
-                                    showToast(UI_STRINGS.post.pinnedToast)
-                                  );
-                                }}
-                                className="flex w-full items-center rounded-[8px] px-3 py-2 text-left text-[14px] font-medium text-[var(--text)] hover:bg-[var(--soft)] cursor-pointer"
-                              >
-                                {user?.pinnedPost === post._id
-                                  ? UI_STRINGS.post.unpin
-                                  : UI_STRINGS.post.pin}
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              role="menuitem"
-                              onClick={() => {
-                                setPostMenuOpen(false);
-                                setDeletePostOpen(true);
-                              }}
-                              className="flex w-full items-center rounded-[8px] px-3 py-2 text-left text-[14px] font-medium text-[var(--text)] hover:bg-[var(--soft)] cursor-pointer"
-                            >
-                              {UI_STRINGS.post.delete}
-                            </button>
-                          </>
-                        ) : (
+                    {user?._id === post.authorId ? (
+                      <>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setPostMenuOpen(false);
+                            openEditComposer(post);
+                          }}
+                          className="flex w-full items-center rounded-[8px] px-3 py-2 text-left text-[14px] font-medium text-[var(--text)] hover:bg-[var(--soft)] cursor-pointer"
+                        >
+                          {UI_STRINGS.post.edit}
+                        </button>
+                        {viewRole === 'internal' && (
                           <button
                             type="button"
                             role="menuitem"
                             onClick={() => {
                               setPostMenuOpen(false);
-                              requireAuthOr('report', () => setReportOpen(true));
+                              if (user?.pinnedPost === post._id) {
+                                void unpinPost(post._id).then(() =>
+                                  showToast(UI_STRINGS.post.unpinnedToast)
+                                );
+                                return;
+                              }
+                              if (user?.pinnedPost) {
+                                setPinPostOpen(true);
+                                return;
+                              }
+                              void pinPost(post._id).then(() =>
+                                showToast(UI_STRINGS.post.pinnedToast)
+                              );
                             }}
                             className="flex w-full items-center rounded-[8px] px-3 py-2 text-left text-[14px] font-medium text-[var(--text)] hover:bg-[var(--soft)] cursor-pointer"
                           >
-                            {UI_STRINGS.post.report}
+                            {user?.pinnedPost === post._id
+                              ? UI_STRINGS.post.unpin
+                              : UI_STRINGS.post.pin}
                           </button>
                         )}
-                      </div>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setPostMenuOpen(false);
+                            setDeletePostOpen(true);
+                          }}
+                          className="flex w-full items-center rounded-[8px] px-3 py-2 text-left text-[14px] font-medium text-[var(--text)] hover:bg-[var(--soft)] cursor-pointer"
+                        >
+                          {UI_STRINGS.post.delete}
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setPostMenuOpen(false);
+                          requireAuthOr('report', () => setReportOpen(true));
+                        }}
+                        className="flex w-full items-center rounded-[8px] px-3 py-2 text-left text-[14px] font-medium text-[var(--text)] hover:bg-[var(--soft)] cursor-pointer"
+                      >
+                        {UI_STRINGS.post.report}
+                      </button>
                     )}
                   </div>
-                </div>
-
-              <h2 className="mt-3 font-heading text-[24px] font-bold leading-tight text-[var(--text)]">
-                {post.title}
-              </h2>
-
-              <p className="mt-2 whitespace-pre-wrap text-[16px] leading-[1.55] text-[var(--text)]">
-                {post.description}
-              </p>
-
-              {/* Tags */}
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                <Badge variant="alt" icon={<PostTypeIcon type={post.type} />}>
-                  {POST_TYPE_LABELS[post.type]}
-                </Badge>
-                {post.tags.map((tag) => (
-                  <Link key={tag} to={`/explore?tags=${encodeURIComponent(tag)}`} className="rounded-full">
-                    <Badge variant="soft">{formatTag(tag)}</Badge>
-                  </Link>
-                ))}
+                )}
               </div>
+            </div>
 
-              {/* Full-width media */}
-              {
-                images.length > 0 && (
-                  <div className="mt-3 flex flex-col gap-2">
-                    {images.map((img, idx) => (
-                      <img
-                        key={img.publicId || idx}
-                        src={img.url}
-                        alt={post.title}
-                        className="w-full rounded-[16px] border border-[var(--line)] object-cover"
-                      />
-                    ))}
-                  </div>
-                )
-              }
+            <h2 className="mt-3 font-heading text-[24px] font-bold leading-tight text-[var(--text)]">
+              {post.title}
+            </h2>
 
-              {video && (
-                <div className="mt-3 overflow-hidden rounded-[16px] border border-[var(--line)] bg-[var(--hi)]">
-                  <video src={video.url} controls preload="metadata" className="w-full" />
-                </div>
-              )}
+            <p className="mt-2 whitespace-pre-wrap text-[16px] leading-[1.55] text-[var(--text)]">
+              {post.description}
+            </p>
 
-              {paper && (
-                <div className="mt-3">
-                  <LinkCard
-                    kind="paper"
-                    url={paper.url}
-                    title={`${post.title}.pdf`}
-                    subtitle={UI_STRINGS.post.pdfBadge}
-                  />
-                </div>
-              )}
+            {/* Tags */}
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              <Badge variant="alt" icon={<PostTypeIcon type={post.type} />}>
+                {POST_TYPE_LABELS[post.type]}
+              </Badge>
+              {post.tags.map((tag) => (
+                <Link key={tag} to={`/explore?tags=${encodeURIComponent(tag)}`} className="rounded-full">
+                  <Badge variant="soft">{formatTag(tag)}</Badge>
+                </Link>
+              ))}
+            </div>
 
-              {/* Links */}
-              {post.links.length > 0 && (
-                <div className="mt-3 space-y-2">
-                  {post.links.map((url) => (
-                    <LinkCard key={url} url={url} />
+            {/* Full-width media */}
+            {
+              images.length > 0 && (
+                <div className="mt-3 flex flex-col gap-2">
+                  {images.map((img, idx) => (
+                    <img
+                      key={img.publicId || idx}
+                      src={img.url}
+                      alt={post.title}
+                      className="w-full rounded-[16px] border border-[var(--line)] object-cover"
+                    />
                   ))}
                 </div>
-              )}
+              )
+            }
 
-              {/* Collaborators */}
-              {
-                collaborators.length > 0 && (
-                  <div className="mt-4">
-                    <p className="text-[13px] font-semibold uppercase tracking-wide text-[var(--muted)]">
-                      {UI_STRINGS.postDetail.collaborators}
-                    </p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {
-                        collaborators.map((collab) => (
-                          <Link
-                            key={collab._id}
-                            to={`/profile/${collab._id}`}
-                            className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] py-1 pl-1 pr-3 text-[14px] font-semibold text-[var(--text)] hover:bg-[var(--soft)]"
-                          >
-                            <UserAvatar name={collab.name} avatarUrl={collab.avatarUrl} size="sm" />
-                            <span>{collab.name}</span>
-                          </Link>
-                        ))
-                      }
-                    </div>
-                  </div>
-                )
-              }
+            {video && (
+              <div className="mt-3 overflow-hidden rounded-[16px] border border-[var(--line)] bg-[var(--hi)]">
+                <video src={video.url} controls preload="metadata" className="w-full" />
+              </div>
+            )}
 
-              {/* GitHub repo info card */}
-              {firstGitHubRepoUrl && (
-                <div className="mt-4 rounded-[16px] border border-[var(--line)] bg-[var(--surface)] p-4">
-                  <p className="text-[13px] font-semibold uppercase tracking-wide text-[var(--muted)]">
-                    {UI_STRINGS.postDetail.githubRepo}
-                  </p>
-                  {repoInfo ? (
-                    <div className="mt-2 space-y-1.5">
-                      <p className="font-semibold text-[var(--text)]">{repoInfo.fullName}</p>
-                      {repoInfo.description && (
-                        <p className="text-[14px] text-[var(--muted)]">{repoInfo.description}</p>
-                      )}
-                      <div className="flex flex-wrap items-center gap-3 text-[13px] text-[var(--muted)]">
-                        {repoInfo.language && <Badge variant="soft">{repoInfo.language}</Badge>}
-                        <span className="inline-flex items-center gap-1">
-                          <Star className="h-3.5 w-3.5" /> {repoInfo.stars}
-                        </span>
-                        <span>Forks: {repoInfo.forks}</span>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="mt-1 text-[14px] text-[var(--muted)]">
-                      {UI_STRINGS.postDetail.repoUnavailable}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* Full timestamp */}
-              <p className="mt-4 text-[14px] text-[var(--muted)]">
-                {formatFullDate(post.createdAt)}
-              </p>
-
-              {/* Action row */}
-              <div className="mt-3 flex items-center gap-1 border-t border-[var(--line)] pt-3">
-                <ActionButton
-                  variant="bare"
-                  icon={<MessageCircle />}
-                  label={UI_STRINGS.postDetail.commentActionAria}
-                  count={postComments.length}
-                  onClick={() =>
-                    requireAuthOr('comment', () => {
-                      document.getElementById('detail-comment-input')?.focus();
-                    })
-                  }
-                />
-                <ActionButton
-                  variant="bare"
-                  icon={<Heart />}
-                  label={UI_STRINGS.postDetail.likeActionAria}
-                  count={post.likeCount}
-                  pressed={post.likedByMe}
-                  onClick={handleLike}
-                />
-                <ActionButton
-                  variant="bare"
-                  icon={<Share2 />}
-                  label={UI_STRINGS.postDetail.shareActionAria}
-                  count={post.shareCount}
-                  onClick={handleShare}
-                />
-                <ActionButton
-                  variant="bare"
-                  icon={<Bookmark />}
-                  label={UI_STRINGS.postDetail.saveActionAria}
-                  pressed={post.savedByMe}
-                  onClick={handleSave}
-                  className="ml-auto"
+            {paper && (
+              <div className="mt-3">
+                <LinkCard
+                  kind="paper"
+                  url={paper.url}
+                  title={`${post.title}.pdf`}
+                  subtitle={UI_STRINGS.post.pdfBadge}
                 />
               </div>
+            )}
+
+            {/* Links */}
+            {post.links.length > 0 && (
+              <div className="mt-3 space-y-2">
+                {post.links.map((url) => (
+                  <LinkCard key={url} url={url} />
+                ))}
+              </div>
+            )}
+
+            {/* Collaborators */}
+            {
+              collaborators.length > 0 && (
+                <div className="mt-4">
+                  <p className="text-[13px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                    {UI_STRINGS.postDetail.collaborators}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {
+                      collaborators.map((collab) => (
+                        <Link
+                          key={collab._id}
+                          to={`/profile/${collab._id}`}
+                          className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] py-1 pl-1 pr-3 text-[14px] font-semibold text-[var(--text)] hover:bg-[var(--soft)]"
+                        >
+                          <UserAvatar name={collab.name} avatarUrl={collab.avatarUrl} size="sm" />
+                          <span>{collab.name}</span>
+                        </Link>
+                      ))
+                    }
+                  </div>
+                </div>
+              )
+            }
+
+            {/* GitHub repo info card */}
+            {firstGitHubRepoUrl && (
+              <div className="mt-4 rounded-[16px] border border-[var(--line)] bg-[var(--surface)] p-4">
+                <p className="text-[13px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                  {UI_STRINGS.postDetail.githubRepo}
+                </p>
+                {repoInfo ? (
+                  <div className="mt-2 space-y-1.5">
+                    <p className="font-semibold text-[var(--text)]">{repoInfo.fullName}</p>
+                    {repoInfo.description && (
+                      <p className="text-[14px] text-[var(--muted)]">{repoInfo.description}</p>
+                    )}
+                    <div className="flex flex-wrap items-center gap-3 text-[13px] text-[var(--muted)]">
+                      {repoInfo.language && <Badge variant="soft">{repoInfo.language}</Badge>}
+                      <span className="inline-flex items-center gap-1">
+                        <Star className="h-3.5 w-3.5" /> {repoInfo.stars}
+                      </span>
+                      <span>Forks: {repoInfo.forks}</span>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-1 text-[14px] text-[var(--muted)]">
+                    {UI_STRINGS.postDetail.repoUnavailable}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Full timestamp */}
+            <p className="mt-4 text-[14px] text-[var(--muted)]">
+              {formatFullDate(post.createdAt)}
+            </p>
+
+            {/* Action row */}
+            <div className="mt-3 flex items-center gap-1 border-t border-[var(--line)] pt-3">
+              <ActionButton
+                variant="bare"
+                icon={<MessageCircle />}
+                label={UI_STRINGS.postDetail.commentActionAria}
+                count={postComments.length}
+                onClick={() =>
+                  requireAuthOr('comment', () => {
+                    document.getElementById('detail-comment-input')?.focus();
+                  })
+                }
+              />
+              <ActionButton
+                variant="bare"
+                icon={<Heart />}
+                label={UI_STRINGS.postDetail.likeActionAria}
+                count={post.likeCount}
+                pressed={post.likedByMe}
+                onClick={handleLike}
+              />
+              <ActionButton
+                variant="bare"
+                icon={<Share2 />}
+                label={UI_STRINGS.postDetail.shareActionAria}
+                count={post.shareCount}
+                onClick={handleShare}
+              />
+              <ActionButton
+                variant="bare"
+                icon={<Bookmark />}
+                label={UI_STRINGS.postDetail.saveActionAria}
+                pressed={post.savedByMe}
+                onClick={handleSave}
+                className="ml-auto"
+              />
+            </div>
           </article>
 
           {/* Comment box */}
@@ -582,7 +582,7 @@ export function PostDetail() {
                             type="button"
                             aria-label={UI_STRINGS.postDetail.deleteCommentTitle}
                             onClick={() => setDeleteCommentId(comment._id)}
-                            className="ml-auto grid h-8 w-8 place-items-center rounded-[12px] text-[var(--muted)] hover:bg-[var(--soft)] cursor-pointer"
+                            className="-my-2 -mr-2 ml-auto grid h-11 w-11 place-items-center rounded-[12px] text-[var(--muted)] hover:bg-[var(--soft)] cursor-pointer"
                           >
                             <Ellipsis className="h-4 w-4" />
                           </button>
@@ -628,14 +628,14 @@ export function PostDetail() {
         title={UI_STRINGS.postDetail.deleteCommentTitle}
         description={UI_STRINGS.postDetail.deleteCommentDesc}
         onNo={() => setDeleteCommentId(null)}
-      onYes={async () => {
-        if (deleteCommentId) {
-          await deleteCommentApi(deleteCommentId);
-          setPostComments((prev) => prev.filter((c) => c._id !== deleteCommentId));
-        }
-        setDeleteCommentId(null);
-      }}
-          />
+        onYes={async () => {
+          if (deleteCommentId) {
+            await deleteCommentApi(deleteCommentId);
+            setPostComments((prev) => prev.filter((c) => c._id !== deleteCommentId));
+          }
+          setDeleteCommentId(null);
+        }}
+      />
 
       <ConfirmDialog
         open={deletePostOpen}

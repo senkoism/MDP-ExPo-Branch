@@ -61,9 +61,9 @@ export function LoginPrompt({
           type="button"
           onClick={onClose}
           aria-label={UI_STRINGS.composer.closeAria}
-          className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--text)] cursor-pointer"
+          className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--text)] cursor-pointer"
         >
-          <X className="h-4 w-4" />
+          <X className="h-5 w-5" />
         </button>
 
         <div className="mx-auto grid h-14 w-14 place-items-center rounded-[16px] bg-[var(--hi)] text-[var(--on-hi)]">

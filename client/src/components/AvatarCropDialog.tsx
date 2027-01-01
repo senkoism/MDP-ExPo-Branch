@@ -140,7 +140,7 @@ function AvatarCropDialogInner({ imageSrc, onCancel, onApply }: InnerProps) {
           <Button
             type="button"
             variant="ghost"
-            size="iconSm"
+            size="icon"
             aria-label={UI_STRINGS.settings.cropBackAria}
             disabled={processing}
             onClick={onCancel}

@@ -103,58 +103,58 @@ function ReportDialogInner({ postId, onClose }: { postId: string; onClose: () =>
           {UI_STRINGS.report.subtitle}
         </p>
 
-        <fieldset className="mt-3 space-y-1">
-          <legend className="mb-1 text-[14px] font-medium text-[var(--muted)]">
-            {UI_STRINGS.report.reasonLegend}
-          </legend>
-          {REASON_OPTIONS.map((option) => {
-            const checked = reason === option.value;
-            return (
-              <label
-                key={option.value}
-                className={cn(
-                  'flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-[12px] px-2.5 text-[15px] text-[var(--text)]',
-                  checked ? 'bg-[var(--soft)]' : 'hover:bg-[var(--soft)]'
-                )}
-              >
-                <input
-                  type="radio"
-                  name="report-reason"
-                  value={option.value}
-                  checked={checked}
-                  onChange={() => setReason(option.value)}
-                  className="h-[18px] w-[18px] shrink-0 accent-[var(--hi)]"
+            <fieldset className="mt-5 flex flex-col gap-0">
+              <legend className="mb-1.5 text-[14px] font-medium text-[var(--muted)]">
+                {UI_STRINGS.report.reasonLegend}
+              </legend>
+              {REASON_OPTIONS.map((option) => {
+                const checked = reason === option.value;
+                return (
+                  <label
+                    key={option.value}
+                    className={cn(
+                      'flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-[12px] px-2.5 text-[15px] text-[var(--text)]',
+                      checked ? 'bg-[var(--soft)]' : 'hover:bg-[var(--soft)]'
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="report-reason"
+                      value={option.value}
+                      checked={checked}
+                      onChange={() => setReason(option.value)}
+                      className="h-[18px] w-[18px] shrink-0 accent-[var(--hi)]"
+                    />
+                    <span>{option.label}</span>
+                  </label>
+                );
+              })}
+            </fieldset>
+
+              <div className="mt-5">
+                <Textarea
+                  id="report-details"
+                  label={UI_STRINGS.report.detailsLabel}
+                  maxLength={500}
+                  value={details}
+                  onChange={(e) => setDetails(e.target.value)}
+                  className="min-h-[80px]"
                 />
-                <span>{option.label}</span>
-              </label>
+                <p className="mt-1 text-right text-[13px] text-[var(--muted)]">
+                  {details.length}/500
+                </p>
+              </div>
+
+                <div className="mt-5 flex justify-end gap-2">
+                  <Button type="button" variant="outline" disabled={submitting} onClick={onClose}>
+                    {UI_STRINGS.report.cancelBtn}
+                  </Button>
+                  <Button type="submit" variant="primary" disabled={!isValid || submitting}>
+                    {submitting ? UI_STRINGS.report.submittingBtn : UI_STRINGS.report.submitBtn}
+                  </Button>
+                </div>
+              </form>
+            </div>
             );
-          })}
-        </fieldset>
-
-        <div className="mt-3">
-          <Textarea
-            id="report-details"
-            label={UI_STRINGS.report.detailsLabel}
-            maxLength={500}
-            value={details}
-            onChange={(e) => setDetails(e.target.value)}
-            className="min-h-[80px]"
-          />
-          <p className="mt-1 text-right text-[13px] text-[var(--muted)]">
-            {details.length}/500
-          </p>
-        </div>
-
-        <div className="mt-4 flex justify-end gap-2">
-          <Button type="button" variant="outline" disabled={submitting} onClick={onClose}>
-            {UI_STRINGS.report.cancelBtn}
-          </Button>
-          <Button type="submit" variant="primary" disabled={!isValid || submitting}>
-            {submitting ? UI_STRINGS.report.submittingBtn : UI_STRINGS.report.submitBtn}
-          </Button>
-        </div>
-      </form>
-    </div>
-  );
 }
 
