@@ -323,6 +323,11 @@ const activeTab: ProfileTabKey = availableTabs.includes(selectedTab)
                                 ? (authorName) => setLoginPrompt({ action: 'detail', authorName })
                                 : undefined
                             }
+                            onGuestReport={
+                              viewRole === 'guest'
+                                ? (authorName) => setLoginPrompt({ action: 'report', authorName })
+                                : undefined
+                            }
                             onEdit={openEditComposer}
                               onDelete = { async(pid) => {
                           await deletePost(pid);

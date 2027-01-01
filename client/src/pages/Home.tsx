@@ -204,6 +204,15 @@ export function Home() {
                           }
                         : undefined
                     }
+                    onGuestReport={
+                      viewRole === 'guest'
+                        ? (authorName) => {
+                            setPromptAction('report');
+                            setPromptAuthor(authorName);
+                            setLoginPromptOpen(true);
+                          }
+                        : undefined
+                    }
                     onEdit={openEditComposer}
                     onDelete={(id) => {
                       deletePost(id);

@@ -20,6 +20,7 @@ import type { Post, PostType } from '../types/post';
 import { ActionButton } from './ActionButton';
 import { ConfirmDialog } from './ConfirmDialog';
 import { LinkCard } from './LinkCard';
+import { ReportDialog } from './ReportDialog';
 import { UserAvatar } from './UserAvatar';
 import { Badge } from './ui/badge';
 import { Skeleton } from './ui/skeleton';
@@ -52,6 +53,7 @@ export interface PostItemProps {
   onPin?: (postId: string) => void;
   onUnpin?: () => void;
   onGuestDetail?: (authorName: string) => void;
+  onGuestReport?: (authorName: string) => void;
 }
 
 export function PostItem({
@@ -69,12 +71,14 @@ export function PostItem({
   onPin,
   onUnpin,
   onGuestDetail,
+  onGuestReport,
 }: PostItemProps) {
   const navigate = useNavigate();
   const { getUserById } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [pinDialogOpen, setPinDialogOpen] = useState(false);
+  const [reportDialogOpen, setReportDialogOpen] = useState(false);
   const [mediaError, setMediaError] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -171,219 +175,248 @@ export function PostItem({
               {formatRelativeTime(post.createdAt)}
             </time>
 
-            {isOwner && (
-              <div
-                ref={menuRef}
-                className="relative ml-auto"
-                onClick={(e) => e.stopPropagation()}
+            <div
+              ref={menuRef}
+              className="relative ml-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                aria-label={UI_STRINGS.post.menuLabel}
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((prev) => !prev)}
+                className="grid h-8 w-8 place-items-center rounded-[12px] text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--text)] cursor-pointer"
               >
-                <button
-                  type="button"
-                  aria-label={UI_STRINGS.post.menuLabel}
-                  aria-expanded={menuOpen}
-                  onClick={() => setMenuOpen((prev) => !prev)}
-                  className="grid h-8 w-8 place-items-center rounded-[12px] text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--text)] cursor-pointer"
-                >
-                  <Ellipsis className="h-4 w-4" />
-                </button>
+                <Ellipsis className="h-4 w-4" />
+              </button>
 
-                {menuOpen && (
-                  <div
-                    role="menu"
-                    className="absolute right-0 top-9 z-20 min-w-[168px] rounded-[12px] border border-[var(--line)] bg-[var(--surface)] p-1 shadow-[var(--shadow)]"
-                  >
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        onEdit?.(post);
-                      }}
-                      className="flex w-full items-center rounded-[8px] px-3 py-2 text-left text-[14px] font-medium text-[var(--text)] hover:bg-[var(--soft)] cursor-pointer"
-                    >
-                      {UI_STRINGS.post.edit}
-                    </button>
-                    {isInternalViewer && (
+              {menuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-9 z-20 min-w-[168px] rounded-[12px] border border-[var(--line)] bg-[var(--surface)] p-1 shadow-[var(--shadow)]"
+                >
+                  {isOwner ? (
+                    <>
                       <button
                         type="button"
                         role="menuitem"
-                        onClick={handlePinAction}
+                        onClick={() => {
+                          setMenuOpen(false);
+                          onEdit?.(post);
+                        }}
                         className="flex w-full items-center rounded-[8px] px-3 py-2 text-left text-[14px] font-medium text-[var(--text)] hover:bg-[var(--soft)] cursor-pointer"
                       >
-                        {isPinned ? UI_STRINGS.post.unpin : UI_STRINGS.post.pin}
+                        {UI_STRINGS.post.edit}
                       </button>
-                    )}
+                      {isInternalViewer && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={handlePinAction}
+                          className="flex w-full items-center rounded-[8px] px-3 py-2 text-left text-[14px] font-medium text-[var(--text)] hover:bg-[var(--soft)] cursor-pointer"
+                        >
+                          {isPinned ? UI_STRINGS.post.unpin : UI_STRINGS.post.pin}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          setDeleteDialogOpen(true);
+                        }}
+                        className="flex w-full items-center rounded-[8px] px-3 py-2 text-left text-[14px] font-medium text-[var(--text)] hover:bg-[var(--soft)] cursor-pointer"
+                      >
+                        {UI_STRINGS.post.delete}
+                      </button>
+                    </>
+                  ) : (
                     <button
                       type="button"
                       role="menuitem"
                       onClick={() => {
                         setMenuOpen(false);
-                        setDeleteDialogOpen(true);
+                        if (onGuestReport) {
+                          onGuestReport(authorName);
+                          return;
+                        }
+                        setReportDialogOpen(true);
                       }}
                       className="flex w-full items-center rounded-[8px] px-3 py-2 text-left text-[14px] font-medium text-[var(--text)] hover:bg-[var(--soft)] cursor-pointer"
                     >
-                      {UI_STRINGS.post.delete}
+                      {UI_STRINGS.post.report}
                     </button>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Title */}
-          <h2 className="mt-1 font-heading text-[20px] font-bold leading-[1.2] text-[var(--text)]">
-            <Link
-              to={`/post/${post._id}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (onGuestDetail) {
-                  e.preventDefault();
-                  onGuestDetail(authorName);
-                }
-              }}
-              className="hover:underline"
-            >
-              {post.title}
-            </Link>
-          </h2>
-
-          {/* Description */}
-          <p className="mt-1.5 whitespace-pre-wrap text-[16px] leading-[1.55] text-[var(--text)] line-clamp-6">
-            {post.description}
-          </p>
-          {showReadMore && (
-            <Link
-              to={`/post/${post._id}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (onGuestDetail) {
-                  e.preventDefault();
-                  onGuestDetail(authorName);
-                }
-              }}
-              className="mt-1 inline-block text-[14px] font-semibold text-[var(--hi)] hover:underline"
-            >
-              {UI_STRINGS.post.readMore}
-            </Link>
-          )}
-
-          {/* Tags row: type Badge alt first, then Badge soft links */}
-          <div className="mb-2.5 mt-2 flex flex-wrap gap-1.5">
-            <Badge variant="alt" icon={<PostTypeIcon type={post.type} />}>
-              {POST_TYPE_LABELS[post.type]}
-            </Badge>
-            {post.tags.map((tag) => (
-              <Link
-                key={tag}
-                to={`/explore?tags=${encodeURIComponent(tag)}`}
-                onClick={(e) => e.stopPropagation()}
-                className="rounded-full"
-              >
-                <Badge variant="soft" className="hover:bg-[var(--hi)] hover:text-[var(--on-hi)]">
-                  {formatTag(tag)}
-                </Badge>
-              </Link>
-            ))}
-          </div>
-
-          {/* Media */}
-          {images.length > 0 && !mediaError && (
-            <div
-              className={cn(
-                'mb-2.5 grid gap-1.5 overflow-hidden rounded-[16px] border border-[var(--line)]',
-                images.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
-              )}
-            >
-              {images.slice(0, 4).map((img, idx) => (
-                <img
-                  key={img.publicId || idx}
-                  src={img.url}
-                  alt={post.title}
-                  loading="lazy"
-                  onError={() => setMediaError(true)}
-                  className={cn(
-                    'w-full object-cover',
-                    images.length === 1 ? 'max-h-[420px]' : 'h-[180px]'
                   )}
-                />
-              ))}
-            </div>
-          )}
-
-          {video && !mediaError && (
-            <div
-              className="mb-2.5 overflow-hidden rounded-[16px] border border-[var(--line)] bg-[var(--hi)]"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <video
-                src={video.url}
-                controls
-                preload="metadata"
-                onError={() => setMediaError(true)}
-                className="max-h-[420px] w-full object-cover"
-              />
-            </div>
-          )}
-
-          {paper && (
-            <div className="mb-2.5">
-              <LinkCard
-                kind="paper"
-                url={paper.url}
-                title={`${post.title}.pdf`}
-                subtitle={UI_STRINGS.post.pdfBadge}
-              />
-            </div>
-          )}
-
-          {(mediaError || (post.media.length === 0 && post.type !== 'app')) && (
-            <div className="mb-2.5 flex h-[200px] items-center justify-center rounded-[16px] border border-[var(--line)] bg-[var(--hi)] text-[var(--on-hi)]">
-              <PostTypeIcon type={post.type} className="h-12 w-12" />
-            </div>
-          )}
-
-          {/* LinkCards */}
-          {post.links.map((url) => (
-            <div key={url} className="mb-2">
-              <LinkCard url={url} />
-            </div>
-          ))}
-
-          {/* Action row (ActionButton bare) */}
-          <div className="mt-1 flex items-center gap-1">
-            <ActionButton
-              variant="bare"
-              icon={<MessageCircle />}
-              label={UI_STRINGS.post.commentAria(post.title)}
-              count={post.commentCount}
-              onClick={() => onComment(post._id)}
-            />
-            <ActionButton
-              variant="bare"
-              icon={<Heart />}
-              label={UI_STRINGS.post.likeAria(post.title)}
-              count={post.likeCount}
-              pressed={post.likedByMe}
-              onClick={() => onToggleLike(post._id)}
-            />
-            <ActionButton
-              variant="bare"
-              icon={<Share2 />}
-              label={UI_STRINGS.post.shareAria(post.title)}
-              count={post.shareCount}
-              onClick={() => onShare(post._id)}
-            />
-            <ActionButton
-              variant="bare"
-              icon={<Bookmark />}
-              label={UI_STRINGS.post.saveAria(post.title)}
-              pressed={post.savedByMe}
-              onClick={() => onToggleSave(post._id)}
-              className="ml-auto"
-            />
-          </div>
         </div>
-      </article>
+              )}
+      </div>
+    </div >
+
+      {/* Title */ }
+      < h2 className = "mt-1 font-heading text-[20px] font-bold leading-[1.2] text-[var(--text)]" >
+        <Link
+          to={`/post/${post._id}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (onGuestDetail) {
+              e.preventDefault();
+              onGuestDetail(authorName);
+            }
+          }}
+          className="hover:underline"
+        >
+          {post.title}
+        </Link>
+          </h2 >
+
+    {/* Description */ }
+    < p className = "mt-1.5 whitespace-pre-wrap text-[16px] leading-[1.55] text-[var(--text)] line-clamp-6" >
+      { post.description }
+          </p >
+    { showReadMore && (
+      <Link
+        to={`/post/${post._id}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (onGuestDetail) {
+            e.preventDefault();
+            onGuestDetail(authorName);
+          }
+        }}
+        className="mt-1 inline-block text-[14px] font-semibold text-[var(--hi)] hover:underline"
+      >
+        {UI_STRINGS.post.readMore}
+      </Link>
+    )
+}
+
+{/* Tags row: type Badge alt first, then Badge soft links */ }
+<div className="mb-2.5 mt-2 flex flex-wrap gap-1.5">
+  <Badge variant="alt" icon={<PostTypeIcon type={post.type} />}>
+    {POST_TYPE_LABELS[post.type]}
+  </Badge>
+  {post.tags.map((tag) => (
+    <Link
+      key={tag}
+      to={`/explore?tags=${encodeURIComponent(tag)}`}
+      onClick={(e) => e.stopPropagation()}
+      className="rounded-full"
+    >
+      <Badge variant="soft" className="hover:bg-[var(--hi)] hover:text-[var(--on-hi)]">
+        {formatTag(tag)}
+      </Badge>
+    </Link>
+  ))}
+</div>
+
+{/* Media */ }
+{
+  images.length > 0 && !mediaError && (
+    <div
+      className={cn(
+        'mb-2.5 grid gap-1.5 overflow-hidden rounded-[16px] border border-[var(--line)]',
+        images.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
+      )}
+    >
+      {images.slice(0, 4).map((img, idx) => (
+        <img
+          key={img.publicId || idx}
+          src={img.url}
+          alt={post.title}
+          loading="lazy"
+          onError={() => setMediaError(true)}
+          className={cn(
+            'w-full object-cover',
+            images.length === 1 ? 'max-h-[420px]' : 'h-[180px]'
+          )}
+        />
+      ))}
+    </div>
+  )
+}
+
+{
+  video && !mediaError && (
+    <div
+      className="mb-2.5 overflow-hidden rounded-[16px] border border-[var(--line)] bg-[var(--hi)]"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <video
+        src={video.url}
+        controls
+        preload="metadata"
+        onError={() => setMediaError(true)}
+        className="max-h-[420px] w-full object-cover"
+      />
+    </div>
+  )
+}
+
+{
+  paper && (
+    <div className="mb-2.5">
+      <LinkCard
+        kind="paper"
+        url={paper.url}
+        title={`${post.title}.pdf`}
+        subtitle={UI_STRINGS.post.pdfBadge}
+      />
+    </div>
+  )
+}
+
+{
+  (mediaError || (post.media.length === 0 && post.type !== 'app')) && (
+    <div className="mb-2.5 flex h-[200px] items-center justify-center rounded-[16px] border border-[var(--line)] bg-[var(--hi)] text-[var(--on-hi)]">
+      <PostTypeIcon type={post.type} className="h-12 w-12" />
+    </div>
+  )
+}
+
+{/* LinkCards */ }
+{
+  post.links.map((url) => (
+    <div key={url} className="mb-2">
+      <LinkCard url={url} />
+    </div>
+  ))
+}
+
+{/* Action row (ActionButton bare) */ }
+<div className="mt-1 flex items-center gap-1">
+  <ActionButton
+    variant="bare"
+    icon={<MessageCircle />}
+    label={UI_STRINGS.post.commentAria(post.title)}
+    count={post.commentCount}
+    onClick={() => onComment(post._id)}
+  />
+  <ActionButton
+    variant="bare"
+    icon={<Heart />}
+    label={UI_STRINGS.post.likeAria(post.title)}
+    count={post.likeCount}
+    pressed={post.likedByMe}
+    onClick={() => onToggleLike(post._id)}
+  />
+  <ActionButton
+    variant="bare"
+    icon={<Share2 />}
+    label={UI_STRINGS.post.shareAria(post.title)}
+    count={post.shareCount}
+    onClick={() => onShare(post._id)}
+  />
+  <ActionButton
+    variant="bare"
+    icon={<Bookmark />}
+    label={UI_STRINGS.post.saveAria(post.title)}
+    pressed={post.savedByMe}
+    onClick={() => onToggleSave(post._id)}
+    className="ml-auto"
+  />
+</div>
+        </div >
+      </article >
 
       <ConfirmDialog
         open={deleteDialogOpen}
@@ -405,6 +438,12 @@ export function PostItem({
           setPinDialogOpen(false);
           onPin?.(post._id);
         }}
+      />
+
+      <ReportDialog
+        postId={post._id}
+        open={reportDialogOpen}
+        onClose={() => setReportDialogOpen(false)}
       />
     </>
   );

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { REPORT_REASONS } from '../models/Report.js';
 
 const OBJECT_ID_RE = /^[0-9a-fA-F]{24}$/;
 
@@ -22,4 +23,21 @@ export const paginationQuerySchema = z.object({
 });
 
 export type PaginationQueryInput = z.infer<typeof paginationQuerySchema>;
+
+export const reportBodySchema = z
+  .object({
+    reason: z.enum(REPORT_REASONS),
+    details: z.string().trim().max(500, 'Keterangan maksimal 500 karakter').default(''),
+  })
+  .superRefine((data, ctx) => {
+    if (data.reason === 'other' && data.details.trim().length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['details'],
+        message: 'Keterangan wajib diisi untuk alasan Lainnya',
+      });
+    }
+  });
+
+export type ReportBody = z.infer<typeof reportBodySchema>;
 

@@ -175,3 +175,18 @@ export async function generateAiDraftApi(payload: AiDraftPayload): Promise<AiDra
   return res.data.data;
 }
 
+export type ReportReason =
+  | 'spam'
+  | 'inappropriate'
+  | 'harassment'
+  | 'plagiarism'
+  | 'malicious_link'
+  | 'other';
+
+export async function reportPostApi(
+  id: string,
+  payload: { reason: ReportReason; details?: string }
+): Promise<void> {
+  await apiClient.post<ApiResponse<unknown>>(`/posts/${id}/report`, payload);
+}
+

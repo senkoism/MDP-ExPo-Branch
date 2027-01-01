@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { UI_STRINGS } from '../lib/constants';
 import { Button } from './ui/button';
 
-export type LoginPromptAction = 'like' | 'comment' | 'save' | 'share' | 'detail';
+export type LoginPromptAction = 'like' | 'comment' | 'save' | 'share' | 'detail' | 'report';
 
 export interface LoginPromptProps {
   open: boolean;
@@ -19,6 +19,7 @@ const ACTION_TITLES: Record<LoginPromptAction, string> = {
   save: UI_STRINGS.guestPrompt.saveTitle,
   share: UI_STRINGS.guestPrompt.shareTitle,
   detail: UI_STRINGS.guestPrompt.detailTitle,
+  report: UI_STRINGS.guestPrompt.reportTitle,
 };
 
 export function LoginPrompt({

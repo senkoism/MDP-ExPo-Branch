@@ -8,6 +8,7 @@ import { AppError } from '../middleware/errorHandler.js';
 import { Post, type IPost } from '../models/Post.js';
 import { Comment } from '../models/Comment.js';
 import { Notification } from '../models/Notification.js';
+import { Report } from '../models/Report.js';
 import { User, type IUser } from '../models/User.js';
 import { generateAiDraft } from '../services/gemini.js';
 import { extractGitHubOwnerRepo, fetchGitHubRepoInfo } from '../services/github.js';
@@ -401,6 +402,7 @@ export async function deletePost(req: Request, res: Response, next: NextFunction
     await Promise.all([
       Comment.deleteMany({ post: post._id }),
       Notification.deleteMany({ post: post._id }),
+      Report.deleteMany({ post: post._id }),
       User.updateMany({ savedPosts: post._id }, { $pull: { savedPosts: post._id } }),
       User.updateMany({ pinnedPost: post._id }, { $set: { pinnedPost: null } }),
       Post.deleteOne({ _id: post._id }),

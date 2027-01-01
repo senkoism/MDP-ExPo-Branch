@@ -5,9 +5,10 @@ import type { ProdiTag } from '../lib/prodi.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { Comment, type IComment } from '../models/Comment.js';
 import { Post } from '../models/Post.js';
+import { Report } from '../models/Report.js';
 import { User } from '../models/User.js';
 import { createCommentNotification, createLikeNotification } from '../services/notification.js';
-import type { CreateCommentBody, PaginationQueryInput } from '../validators/interaction.js';
+import type { CreateCommentBody, PaginationQueryInput, ReportBody } from '../validators/interaction.js';
 import { formatPostResponse } from './postController.js';
 
 interface PopulatedPerson {
@@ -24,16 +25,16 @@ function formatCommentResponse(comment: HydratedDocument<IComment>) {
     post: comment.post,
     author: authorDoc
       ? {
-          _id: authorDoc._id,
-          name: authorDoc.name,
-          avatarUrl: authorDoc.avatarUrl || '',
-          ...(authorDoc.prodi ? { prodi: authorDoc.prodi } : {}),
-        }
+        _id: authorDoc._id,
+        name: authorDoc.name,
+        avatarUrl: authorDoc.avatarUrl || '',
+        ...(authorDoc.prodi ? { prodi: authorDoc.prodi } : {}),
+      }
       : {
-          _id: null,
-          name: 'Pengguna',
-          avatarUrl: '',
-        },
+        _id: null,
+        name: 'Pengguna',
+        avatarUrl: '',
+      },
     text: comment.text,
     createdAt: comment.createdAt,
     updatedAt: comment.updatedAt,
@@ -288,6 +289,56 @@ export async function listSavedPosts(req: Request, res: Response, next: NextFunc
         total,
       },
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function reportPost(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!req.user) {
+      throw new AppError(401, 'Autentikasi diperlukan');
+    }
+
+    const { id } = req.params;
+    const { reason, details } = req.body as ReportBody;
+
+    const post = await Post.findById(id).select('_id author');
+    if (!post) {
+      throw new AppError(404, 'Postingan tidak ditemukan');
+    }
+
+    if (String(post.author) === String(req.user._id)) {
+      throw new AppError(403, 'Tidak dapat melaporkan postingan sendiri');
+    }
+
+    try {
+      const report = await Report.create({
+        post: post._id,
+        reporter: req.user._id,
+        reason,
+        details,
+      });
+
+      res.status(201).json({
+        success: true,
+        data: {
+          _id: report._id,
+          status: report.status,
+        },
+        message: 'Laporan terkirim',
+      });
+    } catch (createErr: unknown) {
+      if (
+        typeof createErr === 'object' &&
+        createErr !== null &&
+        'code' in createErr &&
+        (createErr as { code: unknown }).code === 11000
+      ) {
+        throw new AppError(409, 'Postingan sudah kamu laporkan');
+      }
+      throw createErr;
+    }
   } catch (err) {
     next(err);
   }

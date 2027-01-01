@@ -69,6 +69,7 @@ Scale: small student project. **Prefer simple, readable code over clever or scal
 | F12 | **Pin a post** | An owner can pin **exactly 1** of their own posts to their profile. The pinned post shows first in the Posts tab with a "Disematkan" label. Pinning another post asks for confirmation and replaces the old pin. Owner can unpin. Deleting the pinned post clears the pin. |
 | F13 | **Settings** | `/settings` (logged-in users) with two tabs: **Profil** (edit name, bio, avatar; the prodi is shown read-only because it comes from the NPM) and **Akun** (email and role shown read-only, Logout button). Avatar dipotong sebelum disimpan: rasio 1:1, pratinjau bulat, zoom 1 sampai 3. Nothing else. |
 | F14 | **Campus info card** | The `RightRail` shows a `CampusCard` below "Jelajahi prodi" with fixed links (mdp.ac.id, simponi.mdp.ac.id, spon.mdp.ac.id), the campus email, and the Facebook, Instagram, and YouTube handles. Static data from constants, links open in a new tab. |
+| F15 | **Report post** | Logged-in users (internal/external) can report other users' posts from the `⋯` menu (`POST /api/posts/:id/report`, 1 report per user per post, stored in `reports`). Guests see `LoginPrompt`. |
 
 ### Prodi tags (fixed)
 `#SI` `#TE` `#DK` `#IF` `#MJ` `#AK`
