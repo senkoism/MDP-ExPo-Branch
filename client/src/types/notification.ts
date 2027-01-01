@@ -1,4 +1,4 @@
-export type NotificationType = 'like' | 'comment' | 'collab_invite';
+export type NotificationType = 'like' | 'comment' | 'reply' | 'collab_invite';
 
 export interface NotificationPostSummary {
   _id: string;

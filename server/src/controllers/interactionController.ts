@@ -7,7 +7,11 @@ import { Comment, type IComment } from '../models/Comment.js';
 import { Post } from '../models/Post.js';
 import { Report } from '../models/Report.js';
 import { User } from '../models/User.js';
-import { createCommentNotification, createLikeNotification } from '../services/notification.js';
+import {
+  createCommentNotification,
+  createLikeNotification,
+  createReplyNotification,
+} from '../services/notification.js';
 import type { CreateCommentBody, PaginationQueryInput, ReportBody } from '../validators/interaction.js';
 import { formatPostResponse } from './postController.js';
 
@@ -18,26 +22,58 @@ interface PopulatedPerson {
   prodi?: ProdiTag;
 }
 
-function formatCommentResponse(comment: HydratedDocument<IComment>) {
+function formatPersonSummary(person: PopulatedPerson | null | undefined) {
+  if (!person) return null;
+  return {
+    _id: person._id,
+    name: person.name,
+    avatarUrl: person.avatarUrl || '',
+    ...(person.prodi ? { prodi: person.prodi } : {}),
+  };
+}
+
+interface FormattedComment {
+  _id: Types.ObjectId;
+  post: Types.ObjectId;
+  author: {
+    _id: Types.ObjectId | null;
+    name: string;
+    avatarUrl: string;
+    prodi?: ProdiTag;
+  };
+  parent: Types.ObjectId | null;
+  replyTo: {
+    _id: Types.ObjectId;
+    name: string;
+    avatarUrl: string;
+    prodi?: ProdiTag;
+  } | null;
+  text: string;
+  createdAt: Date;
+  updatedAt: Date;
+  replies?: FormattedComment[];
+}
+
+function formatCommentResponse(
+  comment: HydratedDocument<IComment>,
+  replies?: FormattedComment[]
+): FormattedComment {
   const authorDoc = comment.author as unknown as PopulatedPerson | null | undefined;
+  const replyToDoc = comment.replyTo as unknown as PopulatedPerson | null | undefined;
   return {
     _id: comment._id,
     post: comment.post,
-    author: authorDoc
-      ? {
-        _id: authorDoc._id,
-        name: authorDoc.name,
-        avatarUrl: authorDoc.avatarUrl || '',
-        ...(authorDoc.prodi ? { prodi: authorDoc.prodi } : {}),
-      }
-      : {
-        _id: null,
-        name: 'Pengguna',
-        avatarUrl: '',
-      },
+    author: formatPersonSummary(authorDoc) ?? {
+      _id: null,
+      name: 'Pengguna',
+      avatarUrl: '',
+    },
+    parent: comment.parent ?? null,
+    replyTo: formatPersonSummary(replyToDoc),
     text: comment.text,
     createdAt: comment.createdAt,
     updatedAt: comment.updatedAt,
+    ...(replies !== undefined ? { replies } : {}),
   };
 }
 
@@ -95,19 +131,39 @@ export async function listComments(req: Request, res: Response, next: NextFuncti
     const query = (req.validated?.query ?? req.query) as PaginationQueryInput;
     const { page, limit, skip } = parsePagination(query);
 
-    const [items, total] = await Promise.all([
-      Comment.find({ post: id })
+    const [topLevel, total] = await Promise.all([
+      Comment.find({ post: id, parent: null })
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
-        .populate('author', '_id name avatarUrl prodi'),
-      Comment.countDocuments({ post: id }),
+        .populate('author', '_id name avatarUrl prodi')
+        .populate('replyTo', '_id name avatarUrl prodi'),
+      Comment.countDocuments({ post: id, parent: null }),
     ]);
+
+    const parentIds = topLevel.map((c) => c._id);
+    const repliesList =
+      parentIds.length > 0
+        ? await Comment.find({ post: id, parent: { $in: parentIds } })
+            .sort({ createdAt: 1 })
+            .populate('author', '_id name avatarUrl prodi')
+            .populate('replyTo', '_id name avatarUrl prodi')
+        : [];
+
+    const repliesByParent = new Map<string, FormattedComment[]>();
+    for (const rep of repliesList) {
+      const pid = String(rep.parent);
+      const arr = repliesByParent.get(pid) ?? [];
+      arr.push(formatCommentResponse(rep));
+      repliesByParent.set(pid, arr);
+    }
 
     res.json({
       success: true,
       data: {
-        items: items.map(formatCommentResponse),
+        items: topLevel.map((c) =>
+          formatCommentResponse(c, repliesByParent.get(String(c._id)) ?? [])
+        ),
         page,
         limit,
         total,
@@ -125,26 +181,47 @@ export async function createComment(req: Request, res: Response, next: NextFunct
     }
 
     const { id } = req.params;
-    const { text } = req.body as CreateCommentBody;
+    const { text, replyToId } = req.body as CreateCommentBody;
 
     const post = await Post.findById(id);
     if (!post) {
       throw new AppError(404, 'Postingan tidak ditemukan');
     }
 
+    let parent: Types.ObjectId | null = null;
+    let replyTo: Types.ObjectId | null = null;
+
+    if (replyToId) {
+      const target = await Comment.findOne({ _id: replyToId, post: post._id });
+      if (!target) {
+        throw new AppError(404, 'Komentar yang dibalas tidak ditemukan');
+      }
+      parent = target.parent ?? target._id;
+      replyTo = target.author;
+    }
+
     const created = await Comment.create({
       post: post._id,
       author: req.user._id,
+      parent,
+      replyTo,
       text,
     });
 
     await Post.updateOne({ _id: post._id }, { $inc: { commentCount: 1 } });
-    await createCommentNotification(post.author, req.user._id, post._id);
 
-    const populated = await Comment.findById(created._id).populate(
-      'author',
-      '_id name avatarUrl prodi'
-    );
+    if (replyTo) {
+      await createReplyNotification(replyTo, req.user._id, post._id);
+      if (String(post.author) !== String(replyTo)) {
+        await createCommentNotification(post.author, req.user._id, post._id);
+      }
+    } else {
+      await createCommentNotification(post.author, req.user._id, post._id);
+    }
+
+    const populated = await Comment.findById(created._id)
+      .populate('author', '_id name avatarUrl prodi')
+      .populate('replyTo', '_id name avatarUrl prodi');
 
     if (!populated) {
       throw new AppError(500, 'Gagal memuat komentar');
@@ -152,7 +229,7 @@ export async function createComment(req: Request, res: Response, next: NextFunct
 
     res.status(201).json({
       success: true,
-      data: formatCommentResponse(populated),
+      data: formatCommentResponse(populated, parent ? undefined : []),
     });
   } catch (err) {
     next(err);
@@ -175,15 +252,23 @@ export async function deleteComment(req: Request, res: Response, next: NextFunct
       throw new AppError(403, 'Anda tidak memiliki izin untuk menghapus komentar ini');
     }
 
-    await Comment.deleteOne({ _id: comment._id });
-    await Post.updateOne(
-      { _id: comment.post, commentCount: { $gt: 0 } },
-      { $inc: { commentCount: -1 } }
-    );
+    const deleteResult = await Comment.deleteMany({
+      $or: [{ _id: comment._id }, { parent: comment._id }],
+    });
+    const deletedCount = deleteResult.deletedCount ?? 1;
+
+    const postDoc = await Post.findById(comment.post);
+    if (postDoc) {
+      postDoc.commentCount = Math.max(0, postDoc.commentCount - deletedCount);
+      await postDoc.save();
+    }
 
     res.json({
       success: true,
       message: 'Komentar berhasil dihapus',
+      data: {
+        deletedCount,
+      },
     });
   } catch (err) {
     next(err);

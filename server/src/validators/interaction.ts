@@ -9,6 +9,7 @@ export const createCommentBodySchema = z.object({
     .trim()
     .min(1, 'Komentar wajib diisi')
     .max(1000, 'Komentar maksimal 1000 karakter'),
+  replyToId: z.string().regex(OBJECT_ID_RE, 'ID komentar tidak valid').optional(),
 });
 
 export type CreateCommentBody = z.infer<typeof createCommentBodySchema>;

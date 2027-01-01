@@ -151,9 +151,14 @@ export async function listCommentsApi(
   return res.data.data;
 }
 
-export async function createCommentApi(postId: string, text: string): Promise<ApiComment> {
+export async function createCommentApi(
+  postId: string,
+  text: string,
+  replyToId?: string
+): Promise<ApiComment> {
   const res = await apiClient.post<ApiResponse<ApiComment>>(`/posts/${postId}/comments`, {
     text,
+    ...(replyToId ? { replyToId } : {}),
   });
   if (!res.data.data) throw new Error('Gagal mengirim komentar');
   return res.data.data;

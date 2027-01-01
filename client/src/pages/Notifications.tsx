@@ -35,12 +35,14 @@ export function Notifications() {
   const userNotifications = notifications;
   const hasUnread = userNotifications.some((n) => !n.isRead);
 
-  const getLabel = (type: 'like' | 'comment' | 'collab_invite') => {
+  const getLabel = (type: 'like' | 'comment' | 'reply' | 'collab_invite') => {
     switch (type) {
       case 'like':
         return UI_STRINGS.notifications.liked;
       case 'comment':
         return UI_STRINGS.notifications.commented;
+      case 'reply':
+        return UI_STRINGS.notifications.replied;
       case 'collab_invite':
         return UI_STRINGS.notifications.collabInvite;
     }

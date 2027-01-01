@@ -8,6 +8,7 @@ import {
   getUserPostsApi,
   getUserProfileApi,
 } from '../api/users';
+import { CommentSheet } from '../components/CommentSheet';
 import { EmptyState } from '../components/EmptyState';
 import { LoginPrompt, type LoginPromptAction } from '../components/LoginPrompt';
 import { PostItem, PostItemSkeleton } from '../components/PostItem';
@@ -52,6 +53,7 @@ export function Profile() {
     action: LoginPromptAction;
     authorName?: string;
   } | null>(null);
+  const [commentSheetPostId, setCommentSheetPostId] = useState<string | null>(null);
 
   const isOwner = Boolean(user && id && user._id === id);
 
@@ -314,9 +316,13 @@ const activeTab: ProfileTabKey = availableTabs.includes(selectedTab)
                             onToggleSave={handleSave}
                             onShare={handleShare}
                             onComment={(pid) =>
-                              requireAuthOr('comment', effectiveProfileUser.name, () =>
-                                navigate(`/post/${pid}`)
-                              )
+                              requireAuthOr('comment', effectiveProfileUser.name, () => {
+                                if (window.matchMedia('(max-width: 719px)').matches) {
+                                  setCommentSheetPostId(pid);
+                                } else {
+                                  navigate(`/post/${pid}`);
+                                }
+                              })
                             }
                             onGuestDetail={
                               viewRole === 'guest'
@@ -374,6 +380,27 @@ const activeTab: ProfileTabKey = availableTabs.includes(selectedTab)
             action={loginPrompt?.action}
             authorName={loginPrompt?.authorName}
             onClose={() => setLoginPrompt(null)}
+          />
+
+          <CommentSheet
+            open={Boolean(commentSheetPostId)}
+            postId={commentSheetPostId}
+            onClose={() => setCommentSheetPostId(null)}
+            onCommentCountChange={(targetPostId, delta) => {
+              const applyDelta = (list: Post[]) =>
+                list.map((p) =>
+                  p._id === targetPostId
+                    ? { ...p, commentCount: Math.max(0, p.commentCount + delta) }
+                    : p
+                );
+              setOwnPosts(applyDelta);
+              setSavedPosts(applyDelta);
+              setCollabPosts(applyDelta);
+            }}
+            onRequireLogin={() => {
+              setCommentSheetPostId(null);
+              setLoginPrompt({ action: 'comment', authorName: effectiveProfileUser.name });
+            }}
           />
         </div>
       );

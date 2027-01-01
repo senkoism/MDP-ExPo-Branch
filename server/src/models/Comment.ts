@@ -13,6 +13,17 @@ const commentSchema = new mongoose.Schema(
       ref: 'User',
       required: true,
     },
+    parent: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Comment',
+      default: null,
+      index: true,
+    },
+    replyTo: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
     text: {
       type: String,
       required: true,

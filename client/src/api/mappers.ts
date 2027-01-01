@@ -34,6 +34,9 @@ export interface ApiComment {
   _id: string;
   post: string;
   author: ApiPerson;
+  parent?: string | null;
+  replyTo?: ApiPerson | null;
+  replies?: ApiComment[];
   text: string;
   createdAt: string;
   updatedAt: string;
@@ -118,18 +121,34 @@ export function mapApiPost(apiPost: ApiPost): { post: Post; people: User[] } {
   };
 }
 
-export function mapApiComment(apiComment: ApiComment): { comment: Comment; person: User | null } {
-  const person = personToUserSummary(apiComment.author);
+export function mapApiComment(apiComment: ApiComment): { comment: Comment; people: User[] } {
+  const people: User[] = [];
+  const authorPerson = personToUserSummary(apiComment.author);
+  if (authorPerson) people.push(authorPerson);
+
+  const replyToPerson = apiComment.replyTo ? personToUserSummary(apiComment.replyTo) : null;
+  if (replyToPerson) people.push(replyToPerson);
+
+  const mappedReplies: Comment[] = [];
+  for (const rawReply of apiComment.replies ?? []) {
+    const { comment: rep, people: repPeople } = mapApiComment(rawReply);
+    mappedReplies.push(rep);
+    people.push(...repPeople);
+  }
+
   return {
     comment: {
       _id: apiComment._id,
       post: apiComment.post,
       authorId: apiComment.author._id ?? '',
+      parentId: apiComment.parent ?? null,
+      replyToId: apiComment.replyTo?._id ?? null,
       text: apiComment.text,
+      replies: mappedReplies,
       createdAt: apiComment.createdAt,
       updatedAt: apiComment.updatedAt,
     },
-    person,
+    people,
   };
 }
 

@@ -39,6 +39,21 @@ export async function createCommentNotification(
   });
 }
 
+export async function createReplyNotification(
+  recipientId: Types.ObjectId,
+  actorId: Types.ObjectId,
+  postId: Types.ObjectId
+): Promise<void> {
+  if (String(recipientId) === String(actorId)) return;
+
+  await Notification.create({
+    recipient: recipientId,
+    actor: actorId,
+    type: 'reply',
+    post: postId,
+  });
+}
+
 export async function createCollabNotifications(
   recipientIds: Types.ObjectId[],
   actorId: Types.ObjectId,
