@@ -3,13 +3,13 @@ import type { HTMLAttributes, ReactNode } from 'react';
 import { cn } from '../../lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex items-center gap-1.5 h-[26px] px-2.5 rounded-full text-[13px] font-semibold leading-none whitespace-nowrap',
+  'inline-flex items-center gap-1.5 h-[26px] px-2.5 rounded-full border border-transparent text-[13px] font-semibold leading-none whitespace-nowrap',
   {
     variants: {
       variant: {
         hi: 'bg-[var(--hi)] text-[var(--on-hi)]',
         alt: 'bg-[var(--alt)] text-[var(--on-alt)]',
-        soft: 'bg-[var(--soft)] text-[var(--text)] border border-[var(--line)]',
+        soft: 'bg-[var(--soft)] text-[var(--text)] border-[var(--line)]',
       },
     },
     defaultVariants: {

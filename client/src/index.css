@@ -117,6 +117,7 @@
     font-size: 16px;
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
+    scrollbar-gutter: stable;
   }
 
   body {
